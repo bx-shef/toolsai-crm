@@ -33,6 +33,26 @@ final class ManagerScores
 	}
 
 	/**
+	 * Оценки одного ответственного по записям (MCP toolsai_manager_details): тип и ID записи,
+	 * дата, EXTRA; свежие первыми. $userId — целое, даты — уже через SqlHelper.
+	 *
+	 * @param array<int, string> $ownerTables тип записи => таблица
+	 */
+	public static function detailsSql(array $ownerTables, string $historyTable, string $from, string $till, int $userId, int $limit): string
+	{
+		$owner = AnalysisOwners::owner($ownerTables);
+
+		return 'SELECT h.ENTITY_TYPE_ID, h.ENTITY_ID, h.CREATED_AT, h.EXTRA
+	FROM '.$historyTable.' h
+	'.AnalysisOwners::joins($ownerTables, 'h').'
+	WHERE h.'.AnalysisOwners::scope($ownerTables)." AND h.EXTRA LIKE '%managerScore%'"
+			.' AND h.CREATED_AT >= '.$from.' AND h.CREATED_AT < '.$till
+			.' AND '.$owner.' = '.max(1, $userId).'
+	ORDER BY h.CREATED_AT DESC, h.ID DESC
+	LIMIT '.max(1, $limit);
+	}
+
+	/**
 	 * @param iterable<array{GRP: mixed, EXTRA: mixed}> $rows строки истории с ответственным
 	 * @return list<array{user: int, count: int, avg: float, min: int}> худшие первыми
 	 */

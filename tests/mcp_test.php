@@ -100,7 +100,7 @@ class RestAs extends Service
 		return $r === null || ($forUpdate && !$r['canUpdate']) ? null : $r;
 	}
 
-	protected static function visible(int $userId, int $entityTypeId, array $ids): array
+	protected static function visible(int $userId, int $entityTypeId, array $ids, bool $withAck = false): array
 	{
 		$result = [];
 		foreach($ids as $id)
@@ -554,6 +554,44 @@ RestAs::$actions = ['view.use' => true];
 Check::same('только просмотр', array_column(RestAs::tools([]), 'name'), ['toolsai_risk_deals', 'toolsai_record_analysis', 'toolsai_escalations', 'toolsai_mark_record']);
 RestAs::$actions = [];
 Check::same('нет прав — пусто', RestAs::tools([]), []);
+
+Check::group('просмотр части данных, строки и устойчивость');
+RestAs::$all = true;
+RestAs::$actions = ['view.use' => true, 'view.run' => true];
+RestAs::$risk = array_map(static fn(int $i): array => ['ENTITY_ID' => 100000 + $i, 'RISK' => 99, 'WHY' => '', 'NEXT_STEP' => '', 'CHECKED_AT' => 0, 'ASSIGNED' => 9], range(1, Service::SCAN_MAX));
+$r = $call('riskDeals', ['minRisk' => 1]);
+Check::same('просмотрено SCAN_MAX чужих строк — пусто, но с пометкой «неполно»', [$r['ok']['items'], $r['ok']['total'], $r['ok']['partial'] ?? false, isset($r['ok']['note'])], [[], 0, true, true]);
+RestAs::$risk = [['ENTITY_ID' => 13, 'RISK' => 95, 'WHY' => '', 'NEXT_STEP' => '', 'CHECKED_AT' => 0, 'ASSIGNED' => 9]];
+$r = $call('riskDeals', ['minRisk' => 1]);
+Check::same('одна чужая строка: ни в списке, ни в total, без пометки', [$r['ok']['items'], $r['ok']['total'], isset($r['ok']['partial'])], [[], 0, false]);
+RestAs::$escalated = array_map(static fn(int $i): array => ['ENTITY_TYPE_ID' => 3, 'ENTITY_ID' => $i, 'RISK' => 1, 'WHY' => '', 'ESCALATED_AT' => 1], range(1, Service::SCAN_MAX));
+Check::same('дела: упор в предел по сырым строкам (чужой тип отсеян) — «неполно»', $call('escalations', [])['ok']['partial'] ?? false, true);
+RestAs::$managerRows = array_map(static fn(int $i): array => ['ENTITY_TYPE_ID' => 2, 'ENTITY_ID' => $i, 'AT' => 1, 'EXTRA' => '{}'], range(1, Service::SCAN_MAX));
+Check::same('оценки: упор в предел по сырым строкам (без оценки) — «неполно»', $call('managerDetails', ['userId' => 7, 'from' => '2026-11-01', 'to' => '2026-11-30'])['ok']['partial'] ?? false, true);
+RestAs::$managerRows = [];
+Check::same('overdueOnly строкой: true/Y/1 и false/N/0 принимаются, мусор — ошибка', [
+	McpQuery::escalations(['overdueOnly' => 'true'])[0]['overdueOnly'], McpQuery::escalations(['overdueOnly' => 'Y'])[0]['overdueOnly'], McpQuery::escalations(['overdueOnly' => '1'])[0]['overdueOnly'],
+	McpQuery::escalations(['overdueOnly' => 'false'])[0]['overdueOnly'], McpQuery::escalations(['overdueOnly' => 'N'])[0]['overdueOnly'], McpQuery::escalations(['overdueOnly' => 'maybe'])[1][0],
+], [true, true, true, false, false, 'INVALID_ARGUMENT']);
+$huge = McpQuery::pageOf([['t' => str_repeat('я', McpQuery::RESPONSE_MAX)], ['t' => 'x']], 0, 5);
+Check::same('одна строка больше предела — next идёт дальше, а не зацикливается', [$huge['items'], $huge['truncated'], $huge['next']], [[], true, 1]);
+Check::same('просрочка: ровно в срок — ещё не просрочено', McpQuery::deadline(1000, false, 1000 + 24 * 3600)['overdue'], false);
+RestAs::$records['2:11']['canUpdate'] = true;
+RestAs::$run = ['status' => 'error', 'reason' => '', 'message' => 'Ошибка анализа: SQLSTATE[42S02] таблица secret_table'];
+$r = $call('analyzeNow', ['entityTypeId' => 2, 'id' => 11, 'requestId' => 'err-1']);
+Check::same('сбой анализа: сырой текст не уходит модели, не запоминается', [$r['ok']['status'], str_contains($r['ok']['message'], 'SQLSTATE'), isset(RestAs::$idem[hash('sha256', "7\nshef.toolsaicrm.analyzenow\nerr-1")])], ['error', false, false]);
+RestAs::$run = ['status' => 'skipped', 'reason' => '', 'message' => 'Анализ пропущен'];
+$runs = RestAs::$runs;
+$call('analyzeNow', ['entityTypeId' => 2, 'id' => 11, 'requestId' => 'skip-1']);
+$call('analyzeNow', ['entityTypeId' => 2, 'id' => 11, 'requestId' => 'skip-1']);
+Check::same('пропуск запоминается: повтор без нового запуска', RestAs::$runs, $runs + 1);
+
+$sql = \Shef\ToolsAiCrm\Stats\ManagerScores::detailsSql([2 => 'b_crm_deal'], '`h_tbl`', "'2026-11-01'", "'2026-12-01'", 7, 50);
+Check::same('SQL оценок менеджера: запись, период, ответственный, порядок, предел', [
+	str_contains($sql, 'h.ENTITY_TYPE_ID, h.ENTITY_ID, h.CREATED_AT, h.EXTRA'), str_contains($sql, "h.CREATED_AT >= '2026-11-01' AND h.CREATED_AT < '2026-12-01'"),
+	str_contains($sql, 'COALESCE(o2.ASSIGNED_BY_ID, 0) = 7'), str_contains($sql, 'ORDER BY h.CREATED_AT DESC, h.ID DESC'), str_ends_with($sql, 'LIMIT 50'),
+], [true, true, true, true, true]);
+Check::same('SQL: нулевой менеджер и предел поднимаются до 1 — не «все»', [str_contains(\Shef\ToolsAiCrm\Stats\ManagerScores::detailsSql([2 => 'b_crm_deal'], 'h', 'a', 'b', 0, 0), '= 1'), str_ends_with(\Shef\ToolsAiCrm\Stats\ManagerScores::detailsSql([2 => 'b_crm_deal'], 'h', 'a', 'b', 0, 0), 'LIMIT 1')], [true, true]);
 
 Check::finish();
 }

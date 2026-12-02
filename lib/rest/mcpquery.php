@@ -77,6 +77,10 @@ final class McpQuery
 	public static function escalations(array $q): array
 	{
 		$overdue = $q['overdueOnly'] ?? false;
+		if(is_string($overdue))
+		{
+			$overdue = ['true' => true, 'Y' => true, '1' => true, 'false' => false, 'N' => false, '0' => false, '' => false][$overdue] ?? $overdue;
+		}
 		if(!is_bool($overdue) && $overdue !== null)
 		{
 			return [null, ['INVALID_ARGUMENT', 'overdueOnly — true или false']];
@@ -126,7 +130,8 @@ final class McpQuery
 			array_pop($items);
 			$truncated = true;
 		}
-		$next = $offset + count($items) < $total ? $offset + count($items) : null;
+		// Ни одна строка не влезла — следующая страница с того же места не поможет: идём дальше
+		$next = $offset + count($items) < $total ? $offset + max(1, count($items)) : null;
 		$result = ['items' => $items, 'next' => $next, 'total' => $total];
 		if($truncated)
 		{

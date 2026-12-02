@@ -104,6 +104,7 @@ class Service
 		$userId = static::requireAction(self::ACTION_VIEW_USE);
 		$args = static::args(McpQuery::riskDeals($query));
 		$rows = static::riskCandidates($args, self::SCAN_MAX);
+		$scanned = count($rows);
 		$visible = static::visibleAll($userId, EntityType::DEAL, array_map(static fn(array $r): int => (int)$r['ENTITY_ID'], $rows));
 		$rows = array_values(array_filter($rows, static fn(array $r): bool => isset($visible[(int)$r['ENTITY_ID']])));
 		$slice = array_slice($rows, $args['offset'], $args['limit']);
@@ -126,7 +127,7 @@ class Service
 			];
 		}
 
-		return static::scanNote(McpQuery::pageOf($items, $args['offset'], count($rows)), count($rows) >= self::SCAN_MAX);
+		return static::scanNote(McpQuery::pageOf($items, $args['offset'], count($rows)), $scanned >= self::SCAN_MAX);
 	}
 
 	/** Вердикт и история риска записи (инструмент toolsai_record_analysis). */
@@ -187,7 +188,7 @@ class Service
 			$result = [
 				'status' => (string)$run['status'],
 				'reason' => (string)$run['reason'],
-				'message' => McpTools::text((string)$run['message'], 600),
+				'message' => $run['status'] === \Shef\ToolsAiCrm\Robot\AnalyzeNow::ERROR ? 'Анализ не удался, повторите позже' : McpTools::text((string)$run['message'], 600),
 				'before' => static::verdictView($before),
 				'after' => static::verdictView($after),
 				'url' => static::recordUrl($args['entityTypeId'], $args['id']),
@@ -241,7 +242,8 @@ class Service
 	{
 		$userId = static::requireAction(self::ACTION_VIEW_USE);
 		$args = static::args(McpQuery::escalations($query));
-		$candidates = array_values(array_filter(static::escalationRows(self::SCAN_MAX), static fn(array $r): bool => EntityType::isSupportedId((int)$r['ENTITY_TYPE_ID'])));
+		$raw = static::escalationRows(self::SCAN_MAX);
+		$candidates = array_values(array_filter($raw, static fn(array $r): bool => EntityType::isSupportedId((int)$r['ENTITY_TYPE_ID'])));
 		$ids = [];
 		foreach($candidates as $row)
 		{
@@ -250,7 +252,7 @@ class Service
 		$visible = [];
 		foreach($ids as $typeId => $list)
 		{
-			$visible[$typeId] = static::visibleAll($userId, $typeId, $list);
+			$visible[$typeId] = static::visibleAll($userId, $typeId, $list, true);
 		}
 		$now = time();
 		$rows = [];
@@ -287,7 +289,7 @@ class Service
 			];
 		}
 
-		return static::scanNote(McpQuery::pageOf($items, $args['offset'], count($rows)), count($candidates) >= self::SCAN_MAX);
+		return static::scanNote(McpQuery::pageOf($items, $args['offset'], count($rows)), count($raw) >= self::SCAN_MAX);
 	}
 
 	/** Подробные оценки менеджера (инструмент toolsai_manager_details). */
@@ -300,7 +302,8 @@ class Service
 		$userId = static::userId();
 		$args = static::args(McpQuery::managerDetails($query));
 		$rows = [];
-		foreach(static::managerRows($args, self::SCAN_MAX) as $row)
+		$raw = static::managerRows($args, self::SCAN_MAX);
+		foreach($raw as $row)
 		{
 			$score = McpQuery::score($row['EXTRA'] ?? '');
 			if($score !== null)
@@ -308,7 +311,7 @@ class Service
 				$rows[] = ['type' => (int)$row['ENTITY_TYPE_ID'], 'id' => (int)$row['ENTITY_ID'], 'at' => (int)$row['AT']] + $score;
 			}
 		}
-		$scanned = count($rows);
+		$scanned = count($raw);
 		$ids = [];
 		foreach($rows as $row)
 		{
@@ -441,12 +444,12 @@ class Service
 	 * @param list<int> $ids
 	 * @return array<int, array{title: string, assigned: int, ack: ?string}>
 	 */
-	private static function visibleAll(int $userId, int $entityTypeId, array $ids): array
+	private static function visibleAll(int $userId, int $entityTypeId, array $ids, bool $withAck = false): array
 	{
 		$result = [];
 		foreach(array_chunk(array_values(array_unique($ids)), self::VISIBLE_CHUNK) as $chunk)
 		{
-			$result += static::visible($userId, $entityTypeId, $chunk);
+			$result += static::visible($userId, $entityTypeId, $chunk, $withAck);
 		}
 
 		return $result;
@@ -456,14 +459,14 @@ class Service
 	 * @param list<int> $ids
 	 * @return array<int, array{title: string, assigned: int, ack: ?string}>
 	 */
-	protected static function visible(int $userId, int $entityTypeId, array $ids): array
+	protected static function visible(int $userId, int $entityTypeId, array $ids, bool $withAck = false): array
 	{
 		if($ids === [] || !Loader::includeModule('crm'))
 		{
 			return [];
 		}
 		$result = [];
-		foreach(\Bitrix\Crm\Service\Container::getInstance()->getFactory($entityTypeId)?->getItemsFilteredByPermissions(['filter' => ['@ID' => $ids]], $userId) ?? [] as $item)
+		foreach(\Bitrix\Crm\Service\Container::getInstance()->getFactory($entityTypeId)?->getItemsFilteredByPermissions(['filter' => ['@ID' => $ids]] + ($withAck ? [] : ['select' => ['ID', 'TITLE', 'ASSIGNED_BY_ID']]), $userId) ?? [] as $item)
 		{
 			$result[(int)$item->getId()] = static::describe($item);
 		}
@@ -474,11 +477,12 @@ class Service
 	private static function describe(object $item): array
 	{
 		$ack = \Shef\ToolsAiCrm\Analysis\EntityFields::ACK_SENIOR;
+		$hasAck = $item->hasField($ack);
 
 		return [
 			'title' => (string)$item->getTitle(),
 			'assigned' => (int)$item->getAssignedById(),
-			'ack' => $item->hasField($ack) && is_string($item->get($ack)) ? $item->get($ack) : null,
+			'ack' => $hasAck && is_string($item->get($ack)) ? $item->get($ack) : null,
 		];
 	}
 
@@ -661,7 +665,7 @@ class Service
 		{
 			$list = EntityCheckTable::getList([
 				'select' => ['ENTITY_TYPE_ID', 'ENTITY_ID', 'RISK', 'WHY', 'ESCALATED_AT'],
-				'filter' => ['!=ESCALATED_AT' => null],
+				'filter' => ['!==ESCALATED_AT' => null],
 				'order' => ['ESCALATED_AT' => 'DESC', 'ID' => 'DESC'],
 				'limit' => $limit,
 			])->fetchAll();

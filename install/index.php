@@ -158,7 +158,7 @@ class shef_toolsaicrm
 	 */
 	public function UnInstallDB(array $arParams = []): bool
 	{
-		$isSaveData = ($arParams['savedata'] ?? 'N') === 'Y';
+		$isSaveData = ($arParams['savedata'] ?? null) !== 'N';
 
 		if(!$isSaveData)
 		{
@@ -474,7 +474,7 @@ class shef_toolsaicrm
 		// агент доведения и агенты анализа — до снятия регистрации
 		\CAgent::RemoveModuleAgents($this->MODULE_ID);
 		$this->removeLocks();
-		$this->UnInstallDB(['savedata' => (string)$request->get('savedata') === 'Y' ? 'Y' : 'N']);
+		$this->UnInstallDB(['savedata' => $request->get('savedata') === 'N' ? 'N' : 'Y']);
 	}
 
 	/** Блокировки агентов анализа — литералами: при удалении автозагрузка модуля уже не работает. */

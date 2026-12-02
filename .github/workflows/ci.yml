@@ -38,8 +38,8 @@ jobs:
       # Нужен результат по каждой версии, а не по первой упавшей.
       fail-fast: false
       matrix:
-        # PR и ручной запуск — мин и макс, расписание — все версии.
-        php: ${{ github.event_name == 'schedule' && fromJSON('["8.2", "8.3", "8.4", "8.5"]') || fromJSON('["8.2", "8.5"]') }}
+        # PR — мин и макс, ручной запуск и расписание — все версии.
+        php: ${{ github.event_name != 'pull_request' && fromJSON('["8.2", "8.3", "8.4", "8.5"]') || fromJSON('["8.2", "8.5"]') }}
     steps:
       - name: Забрать репозиторий
         uses: actions/checkout@v4

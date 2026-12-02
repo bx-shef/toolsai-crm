@@ -123,6 +123,9 @@ function kbFaq(): string
 
 if(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__))
 {
+	$arModuleVersion = [];
+	require $root.'/install/version.php';
+	$version = $arModuleVersion['VERSION'];
 	$check = in_array('--check', $argv, true);
 	$dir = $root.'/kb/guide';
 	$built = kbBuild($root);
@@ -134,6 +137,12 @@ if(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__))
 	ksort($have);
 	if($check)
 	{
+		$stamp = trim((string)file_get_contents($root.'/kb/version.txt'));
+		if(explode(' ', $stamp)[0] !== $version)
+		{
+			fwrite(STDERR, "Версия kb/version.txt должна быть $version. Выполните php tools/kb-build.php и включите метку в коммит выпуска.\n");
+			exit(1);
+		}
 		if($have !== $built)
 		{
 			fwrite(STDERR, "kb/guide устарел: php tools/kb-build.php\n");
@@ -152,8 +161,7 @@ if(realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__))
 		file_put_contents($dir.'/'.$name, $text);
 	}
 	// Метка сборки для строки версии в настройках (Settings\BuildInfo): «<версия> <коммит>»
-	preg_match("/'VERSION' => '([^']+)'/", (string)file_get_contents($root.'/install/version.php'), $v);
 	$hash = trim((string)shell_exec('git -C '.escapeshellarg($root).' rev-parse --short HEAD 2>/dev/null'));
-	file_put_contents($root.'/kb/version.txt', ($v[1] ?? '').($hash !== '' ? ' '.$hash : '')."\n");
+	file_put_contents($root.'/kb/version.txt', $version.($hash !== '' ? ' '.$hash : '')."\n");
 	echo "kb/guide: ".count($built)." статей\n";
 }

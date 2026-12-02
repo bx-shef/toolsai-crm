@@ -622,6 +622,7 @@ run_checks()
 	check_js
 	check_lowercase
 	check_version
+	php tools/kb-build.php --check || fail 'пакет базы знаний требует пересборки'
 	check_changelog_feed
 	check_review_tier
 	run_tests

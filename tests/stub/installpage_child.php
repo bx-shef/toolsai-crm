@@ -53,6 +53,8 @@ class FakeApp
 		echo '<TITLE>';
 	}
 
+	public function GetException(): ?object { return null; }
+
 	public function GetCurPage(): string
 	{
 		return '/bitrix/admin/module_admin.php';
@@ -96,9 +98,28 @@ if($method === 'ShowForm')
 {
 	(new ReflectionMethod($module, 'ShowForm'))->invoke($module, $argv[4] ?? 'OK', 'REPORT-TEXT');
 }
+elseif($method === 'DoInstall')
+{
+	$module = new class extends shef_toolsaicrm {
+		public function requirementError(): ?string { return null; }
+		public function InstallDB(array $arParams = []): bool { return true; }
+		public function InstallEvents(): bool { return true; }
+		public function InstallFiles(array $arParams = []): bool { return true; }
+		public function InstallEngine(): bool { return true; }
+		public function installModuleData(): void {}
+	};
+	$module->DoInstall();
+}
+elseif($method === 'UninstallRefused')
+{
+	\Bitrix\Main\Context::$parameters = ['step' => 2];
+	$module = new class extends shef_toolsaicrm {
+		public function UnInstallFiles(): bool { return false; }
+	};
+	$module->DoUninstall();
+}
 else
 {
-	// шаг 1 удаления — как в DoUninstall(), без заглушек запроса
-	$APPLICATION->IncludeAdminFile((string)Loc::getMessage('shef.toolsaicrm_MODULE_NAME'), $root.'/install/unstep1.php');
+	$module->DoUninstall();
 }
 echo '<AFTER-DIE>'; // сюда попасть нельзя

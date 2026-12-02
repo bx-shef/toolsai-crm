@@ -151,14 +151,14 @@ class shef_toolsaicrm
 	/**
 	 * Снятие регистрации.
 	 *
-	 * @param array $arParams ключ savedata = 'Y' оставляет настройки и таблицы модуля: в них
+	 * @param array $arParams ключ savedata = 'N' (только явное значение) удаляет настройки и таблицы модуля; иначе они остаются: в них
 	 *                        история оценок, профили и промпты — после выноса анализа других
 	 *                        копий этих данных нет
 	 * @memo Need call last
 	 */
 	public function UnInstallDB(array $arParams = []): bool
 	{
-		$isSaveData = ($arParams['savedata'] ?? 'N') === 'Y';
+		$isSaveData = ($arParams['savedata'] ?? null) !== 'N';
 
 		if(!$isSaveData)
 		{
@@ -474,7 +474,7 @@ class shef_toolsaicrm
 		// агент доведения и агенты анализа — до снятия регистрации
 		\CAgent::RemoveModuleAgents($this->MODULE_ID);
 		$this->removeLocks();
-		$this->UnInstallDB(['savedata' => (string)$request->get('savedata') === 'Y' ? 'Y' : 'N']);
+		$this->UnInstallDB(['savedata' => $request->get('savedata') === 'N' ? 'N' : 'Y']);
 	}
 
 	/** Блокировки агентов анализа — литералами: при удалении автозагрузка модуля уже не работает. */

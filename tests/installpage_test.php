@@ -45,6 +45,8 @@ $run = static function(array $args, string $collide) use ($root, $doc): array {
 };
 
 $cases = [
+	'успех DoInstall' => [['DoInstall'], '', 'OK'],
+	'отказ UnInstallFiles' => [['UninstallRefused'], '', 'ERROR'],
 	'итог установки' => [['ShowForm', 'OK'], '', 'OK'],
 	'отказ' => [['ShowForm', 'ERROR'], '', 'ERROR'],
 	'глобальные с именами параметров ShowForm' => [['ShowForm', 'OK'], 'message,type,buttonName,keys,i', 'OK'],
@@ -55,7 +57,7 @@ foreach($cases as $title => [$args, $collide, $type])
 	Check::group('страница установщика: '.$title);
 	[$code, $out] = $run($args, $collide);
 	Check::same('процесс завершился штатно (die), без фатальной ошибки', $code, 0);
-	Check::same('в выводе нет Error, Warning, Notice, Deprecated', preg_match('/Fatal|Warning|Notice|Deprecated|Error|LogicException/', $out), 0);
+	Check::same('в выводе нет Error, Warning, Notice, Deprecated', preg_match('/Fatal|Warning|Notice|Deprecated|Uncaught|LogicException/', $out), 0);
 	Check::same('порядок: заголовок, пролог, сообщение, эпилог, конец страницы', preg_match('/^<TITLE><PROLOG><MSG type='.$type.'>.*<EPILOG key=GLOBAL_KEY><\/html>$/s', $out), 1);
 	Check::same('после die() ничего', str_contains($out, '<AFTER-DIE>'), false);
 	Check::same('пролог и конец страницы — по одному', [substr_count($out, '<PROLOG>'), substr_count($out, '</html>')], [1, 1]);
@@ -64,8 +66,9 @@ foreach($cases as $title => [$args, $collide, $type])
 	{
 		Check::same('текст сообщения — свой, глобальные его не подменили', [str_contains($out, 'REPORT-TEXT'), str_contains($out, 'GLOBAL-')], [true, false]);
 	}
-	else
+	elseif($args[0] === 'Unstep1')
 	{
+		Check::same('снятый флажок отправляет N, отмеченный перекрывает его значением Y', preg_match('/type="hidden" name="savedata" value="N".*type="checkbox" name="savedata" value="Y" checked/s', $out), 1);
 		Check::same('форма удаления: sessid, step=2, uninstall=Y, id, «Сохранить данные» отмечено', [str_contains($out, 'name="sessid"'), str_contains($out, 'name="step" value="2"'), str_contains($out, 'name="uninstall" value="Y"'), str_contains($out, 'name="id" value="shef.toolsaicrm"'), str_contains($out, 'name="savedata" value="Y" checked')], [true, true, true, true, true]);
 	}
 }

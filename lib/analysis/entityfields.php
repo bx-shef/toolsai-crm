@@ -26,8 +26,8 @@ use Shef\ToolsAiCrm\Deal\Verdict;
  *   UF_SHEF_AI_HISTORY     «AI: история»      string, последние анализы (1.9.0)
  *
  * Создаёт «Проверить и включить» (Main\Setup) идемпотентно через
- * CUserTypeEntity — у типов с включённым профилем; удаляет деинсталляция
- * без savedata.
+ * CUserTypeEntity — у типов с включённым профилем. Удаление модуля поля не трогает:
+ * они остаются в карточках вместе со значениями.
  *
  * ТОЛЬКО ЧТЕНИЕ. Флага «только чтение» у пользовательского поля в ядре нет,
  * а карточка CRM (crm/lib/Service/EditorAdapter.php::prepareEntityUserFields)
@@ -260,7 +260,7 @@ final class EntityFields
 		return $changed ? $result : null;
 	}
 
-	/** Удалить поля вместе со значениями. Деинсталляция без savedata. */
+	/** Удалить поля вместе со значениями. Установщик её не вызывает: поля остаются при удалении модуля. */
 	public static function remove(EntityType $type): void
 	{
 		$entity = new \CUserTypeEntity();

@@ -586,6 +586,16 @@ namespace Bitrix\Main
 	{
 		class Application
 		{
+			public static function getInstance(): static
+			{
+				return new static();
+			}
+
+			public function getContext(): Context
+			{
+				return Context::getCurrent();
+			}
+
 			public static string $documentRoot = '';
 
 			public static ?object $connection = null;
@@ -985,6 +995,7 @@ namespace Bitrix\Main
 			public static ?string $language = 'ru';
 			public static ?string $site = null;
 			public static bool $isAdminSection = false;
+			public static array $parameters = [];
 
 			public static function getCurrent(): static
 			{
@@ -1005,6 +1016,11 @@ namespace Bitrix\Main
 			{
 				return new class
 				{
+					public function get(string $key): mixed
+					{
+						return Context::$parameters[$key] ?? null;
+					}
+
 					public function isAdminSection(): bool
 					{
 						return Context::$isAdminSection;

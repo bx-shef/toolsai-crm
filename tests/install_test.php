@@ -12,7 +12,7 @@
  * * подписки полей «AI: …» и скриптов звонков — ровно те, что описаны в Analysis\EntityFields::EVENTS
  *   и CallScript\Events::ADD (одна запись в b_module_to_module, не две);
  * * повторная установка не плодит подписок и агентов; удаление снимает подписки (с «\» и без);
- * * удаление: с savedata таблицы и настройки остаются, без него — уходят; поля «AI: …» и их тип
+ * * удаление: таблицы и настройки удаляются только при явном savedata=N; поля «AI: …» и их тип
  *   не удаляются; предупреждение про роботов БП в тексте формы;
  * * все коды языковых сообщений установщика есть в lang/ru/install/index.php.
  * * страницы установщика — как в линейке: пролог и эпилог ядра — только в ShowForm; форма удаления —
@@ -197,14 +197,14 @@ Check::same('снято всё, что ставили', EventManager::$unregiste
 // region Удаление ////
 $tables = array_map(static fn(string $class): string => $class::getTableName(), Setup::TABLES);
 
-Check::group('удаление без savedata: таблицы и настройки модуля уходят');
+Check::group('удаление с явным savedata=N: таблицы и настройки модуля уходят');
 $sql = new SqlRecorder();
 $sql->tables = $tables;
 Application::$connection = $sql;
 Option::$values = ['shef.toolsaicrm' => ['DEAL_enabled' => 'Y'], 'shef.toolsai' => ['DEAL_enabled' => 'Y']];
 ModuleLog::$calls = [];
 $module = $given();
-$module->UnInstallDB([]);
+$module->UnInstallDB(['savedata' => 'N']);
 Check::same('DROP TABLE по каждой таблице', array_values(array_filter($sql->queries, static fn(string $q): bool => str_starts_with($q, 'DROP TABLE'))), array_map(static fn(string $t): string => 'DROP TABLE '.$t, $tables));
 Check::same('настройки модуля удалены', isset(Option::$values['shef.toolsaicrm']), false);
 Check::same('настройки shef.toolsai не тронуты', Option::$values['shef.toolsai'] ?? null, ['DEAL_enabled' => 'Y']);
@@ -222,6 +222,31 @@ Check::same('настройки на месте', Option::$values['shef.toolsaic
 Check::same('отметка переноса на месте', isset(Option::$values['shef.toolsaicrm'][Constants::OPTION_MIGRATED]), true);
 Check::same('регистрация снята', ModuleLog::$calls, ['unregister shef.toolsaicrm']);
 
+$module->UnInstallDB();
+Check::same('прямой вызов без параметров сохраняет таблицы и настройки', [$sql->queries, Option::$values['shef.toolsaicrm']['DEAL_enabled'] ?? null], [[], 'Y']);
+
+Check::group('удаление через шаг 2: только явное N разрешает очистку');
+$uninstall = new class extends shef_toolsaicrm {
+	public function UnInstallFiles(): bool { return true; }
+};
+foreach([null, 'Y', '', 'n', ['N'], 'N'] as $choice)
+{
+	\Bitrix\Main\Context::$parameters = ['step' => '2'];
+	if($choice !== null)
+	{
+		\Bitrix\Main\Context::$parameters['savedata'] = $choice;
+	}
+	$sql = new SqlRecorder();
+	$sql->tables = $tables;
+	Application::$connection = $sql;
+	Option::$values = ['shef.toolsaicrm' => ['DEAL_enabled' => 'Y']];
+	ModuleLog::$calls = [];
+	$uninstall->DoUninstall();
+	$label = json_encode($choice);
+	Check::same($label.' — таблицы', $sql->queries, $choice === 'N' ? array_map(static fn(string $t): string => 'DROP TABLE '.$t, $tables) : []);
+	Check::same($label.' — настройки', isset(Option::$values['shef.toolsaicrm']), $choice !== 'N');
+	Check::same($label.' — регистрация снята', ModuleLog::$calls, ['unregister shef.toolsaicrm']);
+}
 Check::group('удаление: поля «AI: …» и их тип не удаляются');
 CUserTypeEntity::reset();
 CUserTypeEntity::seed('CRM_DEAL', 'UF_SHEF_AI_RISK');
@@ -229,7 +254,7 @@ CUserTypeEntity::seed('CRM_DEAL', 'UF_SHEF_AI_ACK_SENIOR');
 $sql = new SqlRecorder();
 $sql->tables = $tables;
 Application::$connection = $sql;
-$module->UnInstallDB([]);
+$module->UnInstallDB(['savedata' => 'N']);
 $module->UnInstallEvents();
 Check::same('поля на месте', count(CUserTypeEntity::$fields), 2);
 Check::same('вызовов удаления полей нет', CUserTypeEntity::$calls, []);

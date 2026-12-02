@@ -66,6 +66,7 @@ $boss = $can(['reports.view', 'reports.all']);
 Check::same('«Статистика по всему порталу» — две статистики', $boss->getSections(), ['stats_checks', 'stats_managers']);
 Check::same('по умолчанию — первый доступный, «Общие» закрыты', $boss->getDefaultSection(), 'stats_checks');
 Check::same('«Общие» и профили — только администратору', [$boss->canSection('options'), $boss->canSection('profiles')], [false, false]);
+Check::same('профили и «Общие» не входят в список разделов по праву: открываются только администратору', [isset(SectionAccess::SECTIONS['profiles']), isset(SectionAccess::SECTIONS['options'])], [false, false]);
 $reader = $can(['prompts.read']);
 Check::same('«Промпты: читать» — промпты анализа, без правки', [$reader->getSections(), $reader->canEditPrompts()], [['prompts'], false]);
 $editor = $can(['prompts.read', 'prompts.edit']);

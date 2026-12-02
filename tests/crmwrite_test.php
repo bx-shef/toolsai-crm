@@ -204,7 +204,7 @@ namespace
 	)), ['lib/analysis/crmwrite.php']);
 	Check::same('в модуле нет disableAllChecks()', str_contains($src('lib/analysis/entityfields.php'), 'disableAllChecks'), false);
 	Check::same('источники отметки и конвертации — аргументом write()', [
-		str_contains($src('lib/controller/dealflag.php'), 'EntityFields::doneFlag($value)], null, \Shef\ToolsAiCrm\Analysis\CrmWrite::SOURCE_FLAG)'),
+		str_contains($src('lib/deal/field/ackmark.php'), 'EntityFields::doneFlag($value)], null, \Shef\ToolsAiCrm\Analysis\CrmWrite::SOURCE_FLAG)'),
 		str_contains($src('lib/deal/field/handlers.php'), '$reset, null, \Shef\ToolsAiCrm\Analysis\CrmWrite::SOURCE_CONVERSION)'),
 	], [true, true]);
 

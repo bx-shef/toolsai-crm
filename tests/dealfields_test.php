@@ -146,7 +146,7 @@ Check::same('риск ниже LOW — пусто', EntityFields::buildAckValues
 Check::same('ниже LOW и уже пусто — не трогаем', EntityFields::buildAckValues(false, false, '', null, 9, 3), []);
 Check::same('сменился ответственный — новый адресат', EntityFields::buildAckValues(false, true, 'pending|9', 'pending|3', 9, 4), ['UF_SHEF_AI_ACK_MANAGER' => 'pending|4', 'UF_SHEF_AI_DONE_MANAGER' => 0]);
 Check::same('флажок «отметил»: отмечено — 1, ждёт/пусто/мусор — 0', [EntityFields::doneFlag('3|1800000000'), EntityFields::doneFlag('pending|3'), EntityFields::doneFlag(''), EntityFields::doneFlag(null)], [1, 0, 0, 0]);
-$dealflag = (string)file_get_contents($root.'/lib/controller/dealflag.php');
+$dealflag = (string)file_get_contents($root.'/lib/deal/field/ackmark.php');
 Check::same('кнопка ставит и флажок', str_contains($dealflag, 'EntityFields::DONE_FLAGS[$code] => EntityFields::doneFlag($value)'), true);
 Check::same('защита: наши поля в обновлении', Handlers::getTouched(['TITLE' => 'x', 'UF_SHEF_AI_RISK' => 1, 'UF_SHEF_AI_ACK_MANAGER' => '', 'UF_OTHER' => 2]), ['UF_SHEF_AI_RISK', 'UF_SHEF_AI_ACK_MANAGER']);
 Check::same('защита: чужих нет — ничего', Handlers::getTouched(['TITLE' => 'x']), []);
@@ -244,8 +244,8 @@ Check::same('текст: за менеджера / за старшего',
 	['Отработано: Админов Иван, 04.10.2026 09:05 (за менеджера)', 'Под контролем: Админов Иван, 04.10.2026 09:05 (за старшего)']);
 $adminButton = AckType::buildHtml('manager', 7, 'button', '', 0, true);
 Check::same('кнопка админа: своё пояснение, primary', [str_contains($adminButton, 'Вы администратор: отметка будет поставлена от вашего имени.'), str_contains($adminButton, 'ui-btn-primary'), str_contains($adminButton, 'Нажмите, когда')], [true, true, false]);
-$controller = (string)file_get_contents($root.'/lib/controller/dealflag.php');
-Check::same('контроллер: права через markValue с isAdmin, без своей проверки', [str_contains($controller, 'AckValue::markValue($role, $userId, $assigned, $senior, $isAdmin, time())'), str_contains($controller, '->isAdmin()'), str_contains($controller, 'AckValue::canMark(')], [true, true, false]);
+$controller = (string)file_get_contents($root.'/lib/deal/field/ackmark.php');
+Check::same('отметка (AckMark, общий путь кнопки и MCP): права через markValue с isAdmin, без своей проверки', [str_contains($controller, 'AckValue::markValue($role, $userId, $assigned, $senior, $isAdmin, time())'), str_contains($controller, '$isAdmin'), str_contains($controller, 'AckValue::canMark(')], [true, true, false]);
 
 Check::group('агенты без подмены пользователя (1.64.6, #291, решение владельца по options#48)');
 foreach(['analysisagent'] as $agentFile)

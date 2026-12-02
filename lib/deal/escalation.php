@@ -27,7 +27,7 @@ use Shef\ToolsAiCrm\Analysis\EntityType;
 final class Escalation
 {
 	/** Дедлайн дела, часов. */
-	private const DEADLINE_HOURS = 24;
+	public const DEADLINE_HOURS = 24;
 
 	/** К какой сущности привязывать дела и комментарии в текущем apply(). */
 	private int $entityTypeId = EntityType::DEAL;

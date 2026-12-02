@@ -5,9 +5,9 @@ namespace Shef\ToolsAiCrm\Controller;
 use Bitrix\Main\Engine\ActionFilter;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Error;
+use Shef\ToolsAiCrm\Deal\Field\AckMark;
 use Shef\ToolsAiCrm\Deal\Field\AckType;
 use Shef\ToolsAiCrm\Deal\Field\AckValue;
-use Shef\ToolsAiCrm\Analysis\EntityFields;
 use Shef\ToolsAiCrm\Analysis\EntityType;
 use Shef\ToolsAiCrm\Analysis\EntityTypes;
 
@@ -52,63 +52,18 @@ class DealFlag extends Controller
 			return null;
 		}
 
-		[$assigned, $senior] = AckType::getAddressees($dealId, $entityTypeId);
-		$isAdmin = (bool)$this->getCurrentUser()?->isAdmin();
-		$value = AckValue::markValue($role, $userId, $assigned, $senior, $isAdmin, time());
-		if($value === null)
+		// Права, пояснение старшего (комментарием в ленту) и запись — AckMark, общий путь с MCP
+		$result = AckMark::apply($type, $dealId, $role, $userId, (bool)$this->getCurrentUser()?->isAdmin(), $reason);
+		if($result['error'] !== null)
 		{
-			$this->addError(new Error('Отметку ставит только '.($role === AckValue::ROLE_SENIOR ? 'старший профиля анализа' : 'ответственный')));
+			$this->addError(new Error($result['error']));
 
 			return null;
 		}
 
-		// Старший снимает риск только с пояснением (1.46.0): оно — комментарием в ленту записи
-		$reasonError = AckValue::reasonError($role, $reason);
-		if($reasonError !== null)
-		{
-			$this->addError(new Error($reasonError));
-
-			return null;
-		}
-		$byAdmin = (bool)(AckValue::parse($value)['byAdmin'] ?? false);
-		if($role === AckValue::ROLE_SENIOR && !static::addComment($entityTypeId, $dealId, $userId, AckValue::reasonComment(AckType::getUserName($userId), $reason, $byAdmin)))
-		{
-			$this->addError(new Error('Не удалось записать пояснение в ленту — отметка не поставлена'));
-
-			return null;
-		}
-
-		$code = EntityFields::ackCode($role);
-		if(!EntityFields::write($type, $dealId, [$code => $value, EntityFields::DONE_FLAGS[$code] => EntityFields::doneFlag($value)], null, \Shef\ToolsAiCrm\Analysis\CrmWrite::SOURCE_FLAG))
-		{
-			$this->addError(new Error('Не удалось записать отметку'));
-
-			return null;
-		}
-
-		$mark = AckValue::parse($value);
+		$mark = AckValue::parse($result['value']);
 		$at = (int)($mark['at'] ?? time());
 
 		return ['html' => AckType::buildHtml($role, $dealId, AckValue::VIEW_DONE, AckType::getUserName($userId), $at, (bool)($mark['byAdmin'] ?? false), $entityTypeId)];
-	}
-
-	private static function addComment(int $entityTypeId, int $id, int $authorId, string $text): bool
-	{
-		if(!class_exists(\Bitrix\Crm\Timeline\CommentEntry::class))
-		{
-			return false;
-		}
-		try
-		{
-			return (int)\Bitrix\Crm\Timeline\CommentEntry::create([
-				'TEXT' => $text,
-				'AUTHOR_ID' => $authorId,
-				'BINDINGS' => [['ENTITY_TYPE_ID' => $entityTypeId, 'ENTITY_ID' => $id]],
-			]) > 0;
-		}
-		catch(\Throwable)
-		{
-			return false;
-		}
 	}
 }

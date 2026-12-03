@@ -4,7 +4,7 @@
 # Пересобрать: .claude/skills/sync.sh --local
 #
 ae832c7d491d0d2a7304a75f9ae6ac43c966e38bec80695f011c30b6f8b65bb4  README.md
-1d5cdf8adef7eba1cb4b7bc37af361f83ee35666d861eaadf7aef51b6cb8c5bd  SOURCE
+4b5eb326e368bcd5104d5bc1b8e8d1b152767c7a9a5c13a343b255965ea2fba0  SOURCE
 31c762affe1d78f13ddd45f28a165f851964899d10d0de188f668e0eea5c0ab0  merge-pr/SKILL.md
 b0cc7f928149bc5fb312f2214514f8a10b736926e3132180bc19947e696fe829  merge-pr/evals/selection.json
 ae1fb903db7a1cde9c57e18e925d2d7806538328c8a51dee55f487fb1dec8f48  review-panel/SKILL.md

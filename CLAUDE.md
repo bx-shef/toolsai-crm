@@ -7,7 +7,7 @@
 комментарии менеджерам и старшим, история риска, скрипты оценки звонков, оценка работы
 менеджеров, статистика, робот БП «AI: оценить сейчас». Вынесен из `shef.toolsai`
 (bx-shef/toolsai#639): код, таблицы, агенты и страницы анализа живут здесь. Опирается на
-`shef.options`, `shef.problems` и движок `shef.toolsai` 1.96.0+ (модель, журнал вызовов,
+`shef.options`, `shef.problems` и движок `shef.toolsai` 1.98.0+ (модель, журнал вызовов,
 лицензия, права — только через его публичный API). Чего здесь не хватает — смотрите
 [CLAUDE.md shef.toolsai](https://github.com/bx-shef/toolsai/blob/main/CLAUDE.md)
 и [shef.options](https://github.com/bx-shef/options/blob/main/CLAUDE.md).

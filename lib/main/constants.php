@@ -21,7 +21,7 @@ final class Constants
 	public const CORE_MODULE_ID = 'shef.toolsai';
 
 	/** Первая версия shef.toolsai с публичным API, который нужен модулю. */
-	public const CORE_MIN_VERSION = '1.96.0';
+	public const CORE_MIN_VERSION = '1.98.0';
 
 	/** Категория журнала вызовов. */
 	public const CATEGORY = 'crm_analysis';

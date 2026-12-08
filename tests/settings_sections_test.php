@@ -81,11 +81,11 @@ Check::group('движок shef.toolsai');
 
 $min = Constants::CORE_MIN_VERSION;
 Check::same('нет модуля — сообщение с нужной версией', str_contains((string)CoreCheck::problem(false, ''), 'не установлен') && str_contains((string)CoreCheck::problem(false, ''), $min), true);
-Check::same('версия ниже — сообщение «слишком старый»', str_contains((string)CoreCheck::problem(true, '1.95.9'), 'слишком старый'), true);
+Check::same('версия ниже — сообщение «слишком старый»', str_contains((string)CoreCheck::problem(true, '1.97.9'), 'слишком старый'), true);
 Check::same('версия не прочиталась — сообщение', CoreCheck::problem(true, '') !== null, true);
 Check::same('минимальная — подходит', CoreCheck::problem(true, $min), null);
-Check::same('новее — подходит', [CoreCheck::problem(true, '1.96.1'), CoreCheck::problem(true, '2.0.0'), CoreCheck::problem(true, '1.100.0')], [null, null, null]);
-Check::same('«1.100.0» новее «1.96.0» (версии — числа, не строки)', CoreCheck::problem(true, '1.100.0'), null);
+Check::same('новее — подходит', [CoreCheck::problem(true, '1.98.1'), CoreCheck::problem(true, '2.0.0'), CoreCheck::problem(true, '1.100.0')], [null, null, null]);
+Check::same('«1.100.0» новее «1.98.0» (версии — числа, не строки)', CoreCheck::problem(true, '1.100.0'), null);
 
 Check::group('«Общие»: проверка ввода');
 

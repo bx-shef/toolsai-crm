@@ -6,7 +6,7 @@
  * Что держит:
  *
  * * отказ до любых изменений: UTF-8, PHP, главный модуль, shef.options >= 3.0.0, shef.problems >= 2.0.0,
- *   shef.toolsai >= 1.96.0 (Constants::CORE_MIN_VERSION), модули crm и bizproc; DoInstall зовёт
+ *   shef.toolsai >= 1.98.0 (Constants::CORE_MIN_VERSION), модули crm и bizproc; DoInstall зовёт
  *   проверку раньше таблиц, файлов и подписок;
  * * requireModules — shef.options, shef.problems, shef.toolsai;
  * * подписки полей «AI: …» и скриптов звонков — ровно те, что описаны в Analysis\EntityFields::EVENTS
@@ -51,7 +51,7 @@ Configuration::$settings = $settings;
 
 $given = static function(array $versions = [], array $extra = []): shef_toolsaicrm
 {
-	$defaults = ['shef.options' => '3.8.0', 'shef.problems' => '2.1.0', 'shef.toolsai' => '1.96.0'];
+	$defaults = ['shef.options' => '3.8.0', 'shef.problems' => '2.1.0', 'shef.toolsai' => '1.98.0'];
 	$versions = array_merge($defaults, $versions);
 	ModuleManager::$installed = array_unique(array_merge(['crm', 'bizproc'], array_keys($versions), $extra));
 	ModuleManager::$versions = $versions;
@@ -66,14 +66,14 @@ $module = $given();
 Check::same('shef.options', $module->NEED_MODULES_BY_VERSION['shef.options'] ?? null, '3.0.0');
 Check::same('shef.problems', $module->NEED_MODULES_BY_VERSION['shef.problems'] ?? null, '2.0.0');
 Check::same('shef.toolsai — Constants::CORE_MIN_VERSION', $module->NEED_MODULES_BY_VERSION['shef.toolsai'] ?? null, Constants::CORE_MIN_VERSION);
-Check::same('CORE_MIN_VERSION', Constants::CORE_MIN_VERSION, '1.96.0');
+Check::same('CORE_MIN_VERSION', Constants::CORE_MIN_VERSION, '1.98.0');
 Check::same('crm и bizproc', $module->NEED_MODULES, ['crm', 'bizproc']);
 Check::same('PHP', $module->PHP_MIN_VER, '8.2.0');
 Check::same('главный модуль', $module->NEED_MAIN_VERSION, '22.600.300');
 
 Check::group('всё на месте — отказа нет');
 Check::same('requirementError', $given()->requirementError(), null);
-Check::same('версии ровно на границе', $given(['shef.options' => '3.0.0', 'shef.problems' => '2.0.0', 'shef.toolsai' => '1.96.0'])->requirementError(), null);
+Check::same('версии ровно на границе', $given(['shef.options' => '3.0.0', 'shef.problems' => '2.0.0', 'shef.toolsai' => '1.98.0'])->requirementError(), null);
 Check::same('версии выше', $given(['shef.toolsai' => '2.3.0'])->requirementError(), null);
 
 Check::group('отказ с понятным текстом');
@@ -96,8 +96,8 @@ foreach(['crm', 'bizproc'] as $missing)
 	Check::same('нет модуля '.$missing, str_contains((string)$module->requirementError(), $missing), true);
 }
 
-$message = (string)$given(['shef.toolsai' => '1.95.9'])->requirementError();
-Check::same('shef.toolsai 1.95.9: назван модуль, версия и текущая', [str_contains($message, 'shef.toolsai'), str_contains($message, '1.96.0'), str_contains($message, '1.95.9')], [true, true, true]);
+$message = (string)$given(['shef.toolsai' => '1.97.9'])->requirementError();
+Check::same('shef.toolsai 1.97.9: назван модуль, версия и текущая', [str_contains($message, 'shef.toolsai'), str_contains($message, '1.98.0'), str_contains($message, '1.97.9')], [true, true, true]);
 
 $module = $given();
 ModuleManager::$installed = array_values(array_diff(ModuleManager::$installed, ['shef.toolsai']));

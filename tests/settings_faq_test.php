@@ -140,7 +140,7 @@ KbLink::setResolver(static function(string $path, ?string $heading) use (&$calls
 });
 $icon = Faq::icon('option.DEAL_enabled');
 Check::same('«Подробнее» у «?» — статья faq.md и заголовок вопроса', [$calls[0] ?? null, str_contains($icon, 'data-hint-more="/note/document/5/#a1"')], [['faq.md', 'Включить анализ'], true]);
-Check::same('тексты подсказки — в атрибутах значка (на сенсорном экране title не виден), системного title нет', [str_contains($icon, 'data-hint-title="Включить анализ"'), str_contains($icon, 'data-hint-what="Главный выключатель'), str_contains($icon, 'data-hint-why="Анализ тратит'), str_contains($icon, ' title=')], [true, true, true, false]);
+Check::same('тексты подсказки — в атрибутах значка (на сенсорном экране title не виден), системного title нет', [str_contains($icon, 'data-hint-title="Включить анализ"'), str_contains($icon, 'data-hint-what="Главный выключатель'), str_contains($icon, 'data-hint-why="Анализ — главный'), str_contains($icon, ' title=')], [true, true, true, false]);
 Check::same('нет ответа — нет значка', Faq::icon('option.NOPE'), '');
 Faq::icon('option.DEAL_enabled');
 Check::same('ответ сервиса кешируется на запрос', count($calls), 1);

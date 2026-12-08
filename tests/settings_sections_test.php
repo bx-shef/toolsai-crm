@@ -42,9 +42,9 @@ foreach(Sections::getList() as $code => $item)
 Check::same('адрес раздела — от Constants::PUBLIC_URL', Sections::url('profiles'), '/shef/toolsaicrm/?section=profiles');
 Check::same('адрес в слайдере', Sections::url('profiles', [], true), '/shef/toolsaicrm/?section=profiles&IFRAME=Y&IFRAME_TYPE=SIDE_SLIDER');
 Check::same('параметры экранируются', Sections::url('stats_checks', ['from' => '2026-10-01', 'x' => 'a&b']), '/shef/toolsaicrm/?section=stats_checks&from=2026-10-01&x=a%26b');
-Check::same('чужой раздел — по умолчанию', [Sections::resolve('../../etc'), Sections::resolve(null), Sections::resolve(['prompts']), Sections::resolve('quota'), Sections::resolve('calls')], ['options', 'options', 'options', 'options', 'options']);
+Check::same('чужой раздел — по умолчанию', [Sections::resolve('../../etc'), Sections::resolve(null), Sections::resolve(['prompts']), Sections::resolve('license'), Sections::resolve('calls')], ['options', 'options', 'options', 'options', 'options']);
 Check::same('скрытые поля GET-формы', Sections::hiddenFields('prompts', true), ['section' => 'prompts', 'IFRAME' => 'Y', 'IFRAME_TYPE' => 'SIDE_SLIDER']);
-Check::same('адрес настроек shef.toolsai: подключение модели и расход', [Sections::coreUrl('options'), Sections::coreUrl('quota', true)], ['/shef/toolsai/?section=options', '/shef/toolsai/?section=quota&IFRAME=Y&IFRAME_TYPE=SIDE_SLIDER']);
+Check::same('адрес настроек shef.toolsai: подключение модели и лицензия', [Sections::coreUrl('options'), Sections::coreUrl('license', true)], ['/shef/toolsai/?section=options', '/shef/toolsai/?section=license&IFRAME=Y&IFRAME_TYPE=SIDE_SLIDER']);
 Check::same('отчёты — две статистики', array_values(array_filter(array_keys(Sections::getList()), [Sections::class, 'isReport'])), ['stats_checks', 'stats_managers']);
 Check::same('блок отчёта по разделу', [Sections::statsBlock('stats_checks'), Sections::statsBlock('stats_managers'), Sections::statsBlock('options')], ['checks', 'managers', null]);
 Check::same('карточки — все разделы', array_values(array_filter(array_keys(Sections::getList()), [Sections::class, 'hasCards'])), array_keys(Sections::getList()));
@@ -57,7 +57,7 @@ $admin = new SectionAccess(true, $no);
 Check::same('все разделы', $admin->getSections(), array_keys(Sections::getList()));
 Check::same('по умолчанию — общие', $admin->getDefaultSection(), 'options');
 Check::same('править промпты и любое действие', [$admin->canEditPrompts(), $admin->can('whatever')], [true, true]);
-Check::same('несуществующего раздела нет и у администратора', $admin->canSection('quota'), false);
+Check::same('несуществующего раздела нет и у администратора', $admin->canSection('license'), false);
 
 Check::group('права: роли shef.toolsai');
 

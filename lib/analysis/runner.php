@@ -12,7 +12,6 @@ use Shef\ToolsAiCrm\Deal\HealthAnalyzer;
 use Shef\ToolsAiCrm\Deal\Profile;
 use Shef\ToolsAiCrm\Deal\ProfilePicker;
 use Shef\ToolsAiCrm\Deal\RiskScale;
-use Shef\ToolsAi\Public\Service\LlmService;
 use Shef\ToolsAiCrm\Core\ModelException;
 
 /**
@@ -21,7 +20,7 @@ use Shef\ToolsAiCrm\Core\ModelException;
  *
  * Тот же порядок, что был у анализа сделок до 1.9.0 —
  * перенесён без изменения смысла: профиль -> срок повтора -> сводка ->
- * модель -> журнал расхода -> шкала профиля (дело, комментарий, эскалация)
+ * модель -> журнал вызовов -> шкала профиля (дело, комментарий, эскалация)
  * -> поля «AI: …» и отметки -> строка проверки. Что зависит от типа:
  *
  *   - сводка — Deal\ContextBuilder с типом (Container::getHealthAnalyzer($type));
@@ -40,20 +39,20 @@ final class Runner
 	public const PROVIDER_ERRORS_MAX = 3;
 
 	/** Причина остановки, если shef.toolsai отказал без текста. */
-	public const EXCEEDED_REASON = 'месячная квота модуля shef.toolsai исчерпана или нет действующей лицензии';
+	public const NO_MODEL_REASON = 'нет действующей лицензии или подключённой модели shef.toolsai';
 
 	/** Сколько анализов (запросов к модели) сделал последний process(). */
 	public int $analyzed = 0;
 
-	/** Прогон остановлен (провайдер лежит, квота) — следующим типам не идти. */
+	/** Прогон остановлен (провайдер лежит, нет лицензии или модели) — следующим типам не идти. */
 	public bool $stopped = false;
 
 	/** Почему прогон остановлен (#452): ручному прогону по ID — в отчёт по записям, которые не дошли. */
 	public string $stopReason = '';
 
 	/** Код остановки (#506): строке записи, до которой не дошло, — поле stop */
-	public const STOP_QUOTA = 'quota';
 	public const STOP_LICENSE = 'license';
+	public const STOP_MODEL = 'model';
 	public const STOP_PROVIDER = 'provider';
 	public string $stopCode = '';
 
@@ -65,7 +64,7 @@ final class Runner
 	 * @param int[] $ids записи по порядку
 	 * @param Profile[] $profiles включённые профили ЭТОГО типа
 	 * @param bool $checkDue проверять срок повтора (агент — да, ручной прогон по ID — нет)
-	 * @return array<int, array{risk: int, needSenior: bool, skipped: bool, why: string, escalated: string[], error: string, profile: int, action: string, costMicro: int}>
+	 * @return array<int, array{risk: int, needSenior: bool, skipped: bool, why: string, escalated: string[], error: string, profile: int, action: string}>
 	 */
 	public function process(array $ids, array $profiles, int $limit, bool $checkDue): array
 	{
@@ -123,20 +122,7 @@ final class Runner
 				break;
 			}
 
-			// Квота и лицензия — перед каждой записью (срок лицензии мог кончиться посреди прогона):
-			// отказ даёт shef.toolsai (LlmService::allow), причина — его словами
-			$gate = Container::allow();
-			if(!$gate->isSuccess())
-			{
-				$code = $gate->getErrorCode();
-				$this->stopReason = implode(' ', $gate->getErrorMessages()) ?: static::EXCEEDED_REASON;
-				$this->stopCode = $code === LlmService::ERROR_NO_LICENSE ? self::STOP_LICENSE : self::STOP_QUOTA;
-				$logger?->warning('Анализ остановлен: '.$this->stopReason);
-				$this->stopped = true;
-				break;
-			}
-
-			$row = ['risk' => 0, 'needSenior' => false, 'skipped' => false, 'why' => '', 'escalated' => [], 'error' => '', 'profile' => 0, 'action' => '', 'costMicro' => 0];
+			$row = ['risk' => 0, 'needSenior' => false, 'skipped' => false, 'why' => '', 'escalated' => [], 'error' => '', 'profile' => 0, 'action' => ''];
 
 			// История риска (1.9.0): последние анализы — модели в сводку и в
 			// поле «AI: история». Сбой таблицы анализ не рвёт.
@@ -156,13 +142,23 @@ final class Runner
 			}
 			catch(ModelException $exception)
 			{
+				// Нет лицензии или модели (no_license / no_model): запись не анализируется,
+				// CHECKED_AT не пишем, прогон стоит; причина — словами shef.toolsai.
+				if($exception->isStop())
+				{
+					$this->stopReason = $exception->getMessage() ?: static::NO_MODEL_REASON;
+					$this->stopCode = $exception->errorCode === 'no_license' ? self::STOP_LICENSE : self::STOP_MODEL;
+					$logger?->warning('Анализ остановлен: '.$this->stopReason);
+					$this->stopped = true;
+					break;
+				}
+
 				$this->analyzed++;
 				$logger?->error($exception, ['itemId' => $id, 'entityTypeId' => $type->entityTypeId]);
 
-				// Ответ оплачен, но негоден — трата уже в журнале и в квоте (LlmService).
+				// Ответ негоден — запрос уже в журнале shef.toolsai (LlmService).
 				$row['error'] = $exception->getMessage();
 				$row['action'] = 'ошибка';
-				$row['costMicro'] = $exception->spentMicro;
 				$report[$id] = $row;
 
 				// Провайдер лежит — это не свойство записи: CHECKED_AT не пишем.
@@ -197,7 +193,7 @@ final class Runner
 			$providerErrors = 0;
 			$verdict = $analysis->verdict;
 
-			// Журнал расхода («в работе» и итог) ведёт shef.toolsai (LlmService::completeJson)
+			// Журнал вызовов ведёт shef.toolsai (LlmService::completeJson)
 			if($analysis->llm !== null)
 			{
 				$this->analyzed++;
@@ -373,7 +369,6 @@ final class Runner
 						'RISK' => $verdict->risk,
 						'WHY' => mb_substr($verdict->why, 0, 255),
 						'ACTION' => mb_substr($action, 0, 500),
-						'COST_MICRO' => $analysis->llm?->costMicro ?? 0,
 						'MARKED' => ($marked ?? false) ? 'Y' : 'N',
 						// Свои поля шаблона и оценка менеджера (1.67.0) — одним JSON
 						'EXTRA' => ($extra = $verdict->extra + $verdict->managerExtra()) !== [] ? json_encode($extra, JSON_UNESCAPED_UNICODE) : null,
@@ -395,7 +390,6 @@ final class Runner
 				'error' => $row['error'],
 				'profile' => $profile?->id ?? 0,
 				'action' => $action,
-				'costMicro' => $analysis->llm?->costMicro ?? 0,
 			];
 		}
 
@@ -404,7 +398,7 @@ final class Runner
 		{
 			foreach($ids as $id)
 			{
-				$report[$id] ??= ['risk' => 0, 'needSenior' => false, 'skipped' => false, 'why' => '', 'escalated' => [], 'error' => 'прогон остановлен: '.$this->stopReason, 'stop' => $this->stopCode, 'profile' => 0, 'action' => '', 'costMicro' => 0];
+				$report[$id] ??= ['risk' => 0, 'needSenior' => false, 'skipped' => false, 'why' => '', 'escalated' => [], 'error' => 'прогон остановлен: '.$this->stopReason, 'stop' => $this->stopCode, 'profile' => 0, 'action' => ''];
 			}
 		}
 

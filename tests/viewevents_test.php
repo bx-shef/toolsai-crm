@@ -33,11 +33,11 @@ $answer = static fn(string $status, string $reason = '', string $message = 'Те
 Check::same('done — без причины', $answer(AnalyzeNow::DONE), ['status' => 'done', 'reason' => '', 'message' => 'Текст']);
 Check::same('busy — пропуск, причина busy', $answer(AnalyzeNow::BUSY, AnalyzeNow::REASON_BUSY), ['status' => 'skipped', 'reason' => 'busy', 'message' => 'Текст']);
 Check::same('skipped — по правилам профиля', $answer(AnalyzeNow::SKIPPED)['reason'], 'profileSkip');
-Check::same('off: квота', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_QUOTA)['reason'], 'quota');
+Check::same('off: нет модели — «off»', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_MODEL)['reason'], 'off');
 Check::same('off: лицензия', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_LICENSE)['reason'], 'license');
 Check::same('off: тип не анализируется', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_UNSUPPORTED)['reason'], 'unsupported');
 Check::same('off: нет профиля — «off»', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_PROFILE)['reason'], 'off');
-Check::same('off — всегда status skipped', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_QUOTA)['status'], 'skipped');
+Check::same('off — всегда status skipped', $answer(AnalyzeNow::OFF, AnalyzeNow::REASON_LICENSE)['status'], 'skipped');
 Check::same('error', $answer(AnalyzeNow::ERROR, '', 'Ошибка анализа: сбой'), ['status' => 'error', 'reason' => 'error', 'message' => 'Ошибка анализа: сбой']);
 Check::same('error без текста — текст по умолчанию', $answer(AnalyzeNow::ERROR, '', '')['message'], 'Ошибка анализа');
 Check::same('чужой статус — error', $answer('weird')['status'], 'error');

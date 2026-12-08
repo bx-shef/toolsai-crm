@@ -1,13 +1,13 @@
 # Памятка агенту: shef.toolsaicrm
 
-> Последняя сверка: 2026-11-17
+> Последняя сверка: 2026-12-08
 
 Модуль коробочного Битрикс24 «Tools AI: автооценка CRM»: AI оценивает сделки, лиды и
 смарт-процессы — профили анализа, риск и вердикт, поля «AI: …», отметки, дела и
 комментарии менеджерам и старшим, история риска, скрипты оценки звонков, оценка работы
 менеджеров, статистика, робот БП «AI: оценить сейчас». Вынесен из `shef.toolsai`
 (bx-shef/toolsai#639): код, таблицы, агенты и страницы анализа живут здесь. Опирается на
-`shef.options`, `shef.problems` и движок `shef.toolsai` 1.96.0+ (модель, расход, квота,
+`shef.options`, `shef.problems` и движок `shef.toolsai` 1.96.0+ (модель, журнал вызовов,
 лицензия, права — только через его публичный API). Чего здесь не хватает — смотрите
 [CLAUDE.md shef.toolsai](https://github.com/bx-shef/toolsai/blob/main/CLAUDE.md)
 и [shef.options](https://github.com/bx-shef/options/blob/main/CLAUDE.md).
@@ -40,7 +40,7 @@ PR**, что и код.
 | кнопки «отработано» / «под контролем», тип поля `shef_toolsai_ack`, защита полей | `lib/deal/field/acktype.php`, `lib/deal/field/ackvalue.php`, `lib/deal/field/handlers.php`, контроллер — `lib/controller/dealflag.php` |
 | промпты анализа по уровням | `lib/analysis/prompt/*`, таблица — `lib/analysis/model/prompttable.php`, страница — `settings/prompts.php` |
 | скрипты оценки звонков | `lib/callscript/*` (правило, подбор, событие `crm:OnBeforeCrmActivityAdd`), страница — `settings/callscripts.php` |
-| шов к shef.toolsai: модель, расход, квота, лицензия | `lib/container.php`, `lib/core/model.php` (через `LlmService`), права — `lib/settings/sectionaccess.php` (через `AccessService`) |
+| шов к shef.toolsai: модель, журнал вызовов, лицензия | `lib/container.php`, `lib/core/model.php` (через `LlmService`), права — `lib/settings/sectionaccess.php` (через `AccessService`) |
 | настройки модуля | `lib/config.php`, `default_option.php`, `options_conf.php`, коды — `lib/main/constants.php` |
 | перенос данных из shef.toolsai, «Проверить и включить», доведение | `lib/main/migration.php` (+ `migrationport.php`, `coremigrationport.php`), `lib/main/setup.php`, `lib/main/maintenance.php`, агент — `lib/agent/maintenance.php` |
 | установщик и раскладка из git | `install/index.php` (`ShowForm` — канон линейки), шаг удаления `install/unstep1.php`, `install/layout.php`, `install/version.php` |
@@ -59,8 +59,8 @@ PR**, что и код.
   берёт `$USER` из области подключения (`epilog_admin_before.php`). Пролог и эпилог по разным методам
   не разносить — так появилась ошибка #9. Форма удаления — шаг `install/unstep1.php` через
   `CMain::IncludeAdminFile()`.
-* **Шов к shef.toolsai — только публичный API и разрешённые таблицы архива.** Модель и расход —
-  `LlmService` (`completeJson`, `allow`, `model`), права — `AccessService::can`. Классов shef.toolsai
+* **Шов к shef.toolsai — только публичный API и разрешённые таблицы архива.** Модель и журнал вызовов —
+  `LlmService` (`completeJson`, `model`), права — `AccessService::can`. Классов shef.toolsai
   в `lib/` нет; границу держит `tests/seam_test.php`. Сырые имена таблиц shef.toolsai встречаются
   только в переносе (`Main\Migration`).
 * **Коды опций, тип поля и робот не меняются.** `DEAL_*`, `ANALYSIS_*`, `CALLSCRIPT_*`, поля
@@ -78,11 +78,13 @@ PR**, что и код.
 * **Агенты — ровно по одному на тип** (`\Shef\ToolsAiCrm\Agent\AnalysisAgent::run(<entityTypeId>);`);
   старые агенты и подписки shef.toolsai гасит установщик (прямыми вызовами ядра, без классов
   shef.toolsai). Профили не прочитались — агентов не трогаем (пустой список снял бы все).
-* **Расход ведёт `LlmService`** (категория `crm_analysis`): журнал, квоту и лицензию модуль не
-  дублирует. Лимиты действуют и на администраторов.
+* **Журнал вызовов и лицензию ведёт `LlmService`** (категория `crm_analysis`): модуль их не
+  дублирует и заранее не спрашивает — нет лицензии или модели, значит запрос к модели вернёт
+  `no_license` / `no_model`: прогон типа останавливается (`Runner::STOP_LICENSE` / `STOP_MODEL`),
+  запись не отмечается проверенной. Денег в API shef.toolsai нет: ни квоты, ни цены.
 * **Поля «AI: …» меняет только модуль**: `EDIT_IN_LIST = N`, `onGetPublicEdit`, откат правки
   извне. Запись модуля — через `CrmWrite`, без проверки прав, но с событием `OnAfterCrmWrite`.
-* **Дешёвый фильтр до модели** (`DealFacts::isWorthAnalyzing()`) — главная экономия квоты; не
+* **Дешёвый фильтр до модели** (`DealFacts::isWorthAnalyzing()`) — главная экономия запросов к модели; не
   ослаблять без замера.
 * **Файлы вне `bitrix/modules` — только заглушки в одну строку**, которые модуль пишет сам
   (`Main\PublicPage`) и восстанавливает `Main\Maintenance`: на портале модуль обновляют

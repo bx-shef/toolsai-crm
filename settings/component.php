@@ -53,7 +53,7 @@ if(!Loader::includeModule(Constants::MODULE_ID))
 	return;
 }
 
-// Движок: shef.toolsai нужной версии. Без него права, модель и расход недоступны.
+// Движок: shef.toolsai нужной версии. Без него права и модель недоступны.
 $coreProblem = CoreCheck::check();
 if($coreProblem !== null)
 {
@@ -173,21 +173,6 @@ $wrapScript = static fn(string $js): string => '<script>try{'.$js."\n}catch(e){i
 if($request->isPost() && !check_bitrix_sessid())
 {
 	$alert('Сессия истекла — изменения не сохранены. Введённое осталось в форме, где это возможно: нажмите кнопку ещё раз.', 'warning');
-}
-// Лицензия shef.toolsai: не действует — анализ стоит, настройки и отчёты остаются
-if($rights->isAdmin)
-{
-	try
-	{
-		$licenseReason = Container::licenseReason();
-		if($licenseReason !== '')
-		{
-			$alert($licenseReason, 'warning', '<a href="'.$h(Sections::coreUrl('license', $iframe)).'">Лицензия в настройках shef.toolsai</a>');
-		}
-	}
-	catch(\Throwable)
-	{
-	}
 }
 if(!$allowed)
 {

@@ -8,7 +8,7 @@
 
 **Сотрудник — только из токена вызова**: параметра «от чьего имени» нет. Ошибки —
 `RestException` с кодом: `INVALID_ARGUMENT`, `ACCESS_DENIED` (вызов без сотрудника или нет
-права), `CRM_NOT_INSTALLED`, `REPORT_UNAVAILABLE`, `QUOTA_EXCEEDED`, `REQUEST_IN_PROGRESS`, `MARK_FAILED`. Шесть инструментов записей и их правила — [README](README.md#инструменты-mcp-5).
+права), `CRM_NOT_INSTALLED`, `REPORT_UNAVAILABLE`, `REQUEST_IN_PROGRESS`, `MARK_FAILED`. Шесть инструментов записей и их правила — [README](README.md#инструменты-mcp-5).
 
 | метод | параметры | ответ | право |
 |---|---|---|---|

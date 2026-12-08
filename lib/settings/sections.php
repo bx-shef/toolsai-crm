@@ -14,7 +14,7 @@ use Shef\ToolsAiCrm\Main\Constants;
  *
  * Разделы:
  *   - «Общие» — агент анализа (включение, лимит, интервал, запись в CRM),
- *     ссылки на подключение модели и расход в shef.toolsai;
+ *     ссылки на подключение модели в shef.toolsai;
  *   - «Авто-анализ CRM» — профили и скрипты оценки звонков;
  *   - «Промпты анализа» — шаблоны промпта по уровням;
  *   - «Анализ записей CRM» и «Оценка работы менеджеров» — статистика за период.
@@ -33,10 +33,9 @@ final class Sections
 
 	public const DEFAULT = self::OPTIONS;
 
-	/** Страница настроек shef.toolsai: подключение модели, расход и включение (не наша — ссылки). */
+	/** Страница настроек shef.toolsai: подключение модели и лицензия (не наша — ссылки). */
 	public const CORE_URL = '/shef/toolsai/';
 	public const CORE_SECTION_OPTIONS = 'options';
-	public const CORE_SECTION_QUOTA = 'quota';
 
 	/** Отчёты: страница с верхней панелью (в ней штатный фильтр периода). */
 	public const REPORTS = [self::STATS_CHECKS, self::STATS_MANAGERS];
@@ -107,7 +106,7 @@ final class Sections
 	}
 
 	/**
-	 * Адрес раздела настроек shef.toolsai (подключение модели, расход): страница
+	 * Адрес раздела настроек shef.toolsai (подключение модели, лицензия): страница
 	 * другого модуля, поэтому коды разделов не проверяем.
 	 */
 	public static function coreUrl(string $coreSection, bool $iframe = false): string

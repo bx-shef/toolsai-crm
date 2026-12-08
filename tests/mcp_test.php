@@ -463,9 +463,11 @@ Check::same('нет права менять запись — отказ, зап�
 RestAs::$actions = ['view.use' => true];
 Check::same('нет права запускать — отказ, запуска нет', [$call('analyzeNow', ['requestId' => 'r4'] + $q)['error'], RestAs::$runs], ['ACCESS_DENIED', $before]);
 RestAs::$actions = ['view.use' => true, 'view.run' => true];
-RestAs::$run = ['status' => 'off', 'reason' => 'quota', 'message' => 'Месячная квота AI исчерпана'];
+RestAs::$run = ['status' => 'off', 'reason' => 'license', 'message' => 'Срок лицензии закончился'];
 $r = $call('analyzeNow', ['requestId' => 'r5'] + $q);
-Check::same('квота исчерпана — QUOTA_EXCEEDED, результат не запоминается', [$r['error'], $r['status'], isset(RestAs::$idem[hash('sha256', "7\nshef.toolsaicrm.analyzenow\nr5")])], ['QUOTA_EXCEEDED', CRestServer::STATUS_FORBIDDEN, false]);
+Check::same('нет лицензии — ответ со статусом и причиной, не запоминается', [$r['ok']['status'], $r['ok']['reason'], isset(RestAs::$idem[hash('sha256', "7
+shef.toolsaicrm.analyzenow
+r5")])], ['off', 'license', false]);
 RestAs::$run = ['status' => 'off', 'reason' => 'noProfile', 'message' => 'Нет включённого профиля'];
 $r = $call('analyzeNow', ['requestId' => 'r6'] + $q);
 Check::same('нет профиля — ответ со статусом и причиной, не запоминается', [$r['ok']['status'], $r['ok']['reason'], isset(RestAs::$idem[hash('sha256', "7\nshef.toolsaicrm.analyzenow\nr6")])], ['off', 'noProfile', false]);

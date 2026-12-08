@@ -37,11 +37,10 @@ $options->addTab(
 		->setName(Loc::getMessage($options->moduleId.'_TAB_DEAL_NAME'))
 		->setTitle(Loc::getMessage($options->moduleId.'_TAB_DEAL_TITLE'))
 		->addOption(
-			// Модель, расход и квота — в shef.toolsai: здесь только ссылки
+			// Модель и лицензия — в shef.toolsai: здесь только ссылки
 			(new Options\RowInfo('Core'))
 				->setDescription(Loc::getMessage($options->moduleId.'_TAB_DEAL_Core', [
 					'#MODEL_URL#' => Sections::coreUrl(Sections::CORE_SECTION_OPTIONS, $inSlider),
-					'#QUOTA_URL#' => Sections::coreUrl(Sections::CORE_SECTION_QUOTA, $inSlider),
 				]))
 				->setType(Options\TypeUIAlert::Note)
 		)

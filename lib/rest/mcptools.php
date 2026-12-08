@@ -109,7 +109,7 @@ final class McpTools
 	/** @return array<string, mixed> */
 	private static function analyzeNowTool(): array
 	{
-		return static::tool(self::TOOL_ANALYZE_NOW, 'Оценить сейчас', 'Запускает AI-анализ одной записи CRM сразу, не дожидаясь агента: тратит месячную квоту AI, поэтому перед вызовом покажите сотруднику запись и спросите подтверждение. Нужны право «Вид AI: запускать AI» и право менять запись в CRM. Возвращает прежний и новый вердикт и статус запуска. Повтор с тем же requestId квоту не тратит.', self::METHOD_ANALYZE_NOW, 'write', static::recordSchema() + [
+		return static::tool(self::TOOL_ANALYZE_NOW, 'Оценить сейчас', 'Запускает AI-анализ одной записи CRM сразу, не дожидаясь агента: это запрос к модели, поэтому перед вызовом покажите сотруднику запись и спросите подтверждение. Нужны право «Вид AI: запускать AI» и право менять запись в CRM. Возвращает прежний и новый вердикт и статус запуска. Повтор с тем же requestId анализ заново не запускает.', self::METHOD_ANALYZE_NOW, 'write', static::recordSchema() + [
 			'requestId' => ['type' => 'string', 'minLength' => 1, 'maxLength' => McpQuery::REQUEST_ID_MAX, 'description' => 'Ключ запроса: новый на каждое подтверждение, тот же при повторе'],
 		], ['entityTypeId', 'id', 'requestId']);
 	}

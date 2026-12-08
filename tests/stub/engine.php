@@ -4,12 +4,12 @@
  * Заглушка публичного API движка shef.toolsai для тестов без портала.
  *
  * Модуль ходит в движок только через Shef\ToolsAi\Public\Service\LlmService и
- * LlmResponse (completeJson, allow, model). Настоящие классы тянут внутренности
- * shef.toolsai (провайдеры, квоту, журнал расхода), которых в этом репозитории
+ * LlmResponse (completeJson, model). Настоящие классы тянут внутренности
+ * shef.toolsai (провайдеры, журнал вызовов, лицензию), которых в этом репозитории
  * нет; тесты подставляют заглушку с теми же именами, константами и формой
  * ответа. Сам договор API держит publicapi_test.php shef.toolsai.
  *
- * LlmService здесь — по сценарию: тест задаёт, что вернут completeJson/allow/model,
+ * LlmService здесь — по сценарию: тест задаёт, что вернут completeJson/model,
  * и читает, с чем их позвали ($calls).
  */
 
@@ -23,7 +23,6 @@ namespace Shef\ToolsAi\Public\Service
 		public function __construct(
 			private readonly string $text = '',
 			private readonly string $finishReason = '',
-			private readonly int $costMicro = 0,
 			private readonly int $tokens = 0,
 			private readonly ?array $json = null,
 			private readonly string $providerCode = '',
@@ -33,16 +32,15 @@ namespace Shef\ToolsAi\Public\Service
 			$this->setData([
 				'text' => $text,
 				'finishReason' => $finishReason,
-				'costMicro' => $costMicro,
 				'tokens' => $tokens,
 				'json' => $json,
 				'providerCode' => $providerCode,
 			]);
 		}
 
-		public static function failed(string $code, string $message, int $costMicro = 0, int $tokens = 0, string $providerCode = ''): self
+		public static function failed(string $code, string $message, int $tokens = 0, string $providerCode = ''): self
 		{
-			$response = new self('', '', $costMicro, $tokens, null, $providerCode);
+			$response = new self('', '', $tokens, null, $providerCode);
 			$response->addError(new Error($message, $code));
 
 			return $response;
@@ -56,11 +54,6 @@ namespace Shef\ToolsAi\Public\Service
 		public function getFinishReason(): string
 		{
 			return $this->finishReason;
-		}
-
-		public function getCostMicro(): int
-		{
-			return $this->costMicro;
 		}
 
 		public function getTokens(): int
@@ -93,7 +86,6 @@ namespace Shef\ToolsAi\Public\Service
 		public const ERROR_CATEGORY = 'bad_category';
 		public const ERROR_MESSAGES = 'bad_messages';
 		public const ERROR_NO_MODEL = 'no_model';
-		public const ERROR_QUOTA = 'quota_exceeded';
 		public const ERROR_PROVIDER = 'provider_error';
 		public const ERROR_EMPTY = 'empty_answer';
 		public const ERROR_INTERNAL = 'internal_error';
@@ -107,12 +99,10 @@ namespace Shef\ToolsAi\Public\Service
 
 		/**
 		 * @param \Closure|null $completeJson (category, system, user, schema, check, userId, direction): LlmResponse
-		 * @param \Closure|null $allow (category): LlmResponse; по умолчанию — можно
 		 * @param string $model имя модели направления
 		 */
 		public function __construct(
 			private readonly ?\Closure $completeJson = null,
-			private readonly ?\Closure $allow = null,
 			private readonly string $model = 'test-model',
 		)
 		{
@@ -125,13 +115,6 @@ namespace Shef\ToolsAi\Public\Service
 			return $this->completeJson !== null
 				? ($this->completeJson)($category, $system, $user, $schema, $check, $userId, $direction)
 				: LlmResponse::failed(self::ERROR_NO_MODEL, 'модель не подключена');
-		}
-
-		public function allow(string $category): LlmResponse
-		{
-			$this->calls[] = ['method' => 'allow', 'args' => func_get_args()];
-
-			return $this->allow !== null ? ($this->allow)($category) : new LlmResponse();
 		}
 
 		public function model(string $category, ?string $direction = null): string

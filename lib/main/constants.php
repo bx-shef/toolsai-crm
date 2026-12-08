@@ -17,13 +17,13 @@ final class Constants
 	/** Идентификатор модуля. */
 	public const MODULE_ID = 'shef.toolsaicrm';
 
-	/** Движок: модель, расход, квота, лицензия, права — модуль shef.toolsai. */
+	/** Движок: модель, журнал вызовов, лицензия, права — модуль shef.toolsai. */
 	public const CORE_MODULE_ID = 'shef.toolsai';
 
 	/** Первая версия shef.toolsai с публичным API, который нужен модулю. */
 	public const CORE_MIN_VERSION = '1.96.0';
 
-	/** Категория журнала расхода и квоты. */
+	/** Категория журнала вызовов. */
 	public const CATEGORY = 'crm_analysis';
 
 	/** Публичная страница модуля: настройки и отчёты, меню разделов слева. */

@@ -16,7 +16,7 @@ interface ModelInterface
 	/**
 	 * @param array $schema JSON-схема ответа
 	 * @param array|null $check поля, которые обязаны быть в ответе (как у LlmProviderInterface::completeJson)
-	 * @throws ModelException модель не ответила или ответ негоден; цена, если ответ оплачен, — в исключении
+	 * @throws ModelException модель не ответила или ответ негоден
 	 */
 	public function completeJson(string $system, string $user, array $schema, ?array $check = null): ModelResult;
 }

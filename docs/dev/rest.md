@@ -3,7 +3,7 @@
 > Последняя сверка: 2026-12-02
 
 Класс: `Shef\ToolsAiCrm\Integration\Rest\Service`, подписка `rest:OnRestServiceBuildDescription`.
-Область прав — `shef_toolsaicrm`. Главный потребитель — MCP-сервер shef.cowork. Приложению на
+Область прав — `shef_toolsaicrm`. Главный потребитель — сервер Tools AI MCP. Приложению на
 портале нужно право `shef_toolsaicrm` (карточка приложения → «Права», затем переустановка).
 
 **Сотрудник — только из токена вызова**: параметра «от чьего имени» нет. Ошибки —
@@ -30,7 +30,7 @@
 * Нет права — инструмента нет в манифесте, прямой вызов — `ACCESS_DENIED`. `userId`,
   `departmentId` только сужают выборку. Нет CRM — `CRM_NOT_INSTALLED`, сбой базы — `REPORT_UNAVAILABLE`; данных
   нет — `note` с причиной.
-* Подключение в shef.cowork: `shef.toolsaicrm.mcp.tools` — в «Модули портала» на `/admin` сервера
+* Подключение в Tools AI MCP: `shef.toolsaicrm.mcp.tools` — в «Модули портала» на `/admin` сервера
   MCP (или `MODULE_MANIFESTS`).
 
 Пример (вебхук приложения с правом `shef_toolsaicrm`):

@@ -89,6 +89,6 @@ Composer (`bxshef/toolsai-crm`, тип `bitrix-module`, каталог
 | Модуль | Что делает |
 |---|---|
 | [shef.toolsai](https://cowork.bx-shef.by/toolsai) | AI в звонках, сделках, чатах и письмах |
-| [shef-cowork-tools](https://github.com/bx-shef/shef-cowork-tools) | функции вашего модуля для AI-агента shef.cowork |
+| [shef-cowork-tools](https://github.com/bx-shef/shef-cowork-tools) | функции вашего модуля для Tools AI MCP |
 | [shef-ai-providers](https://github.com/bx-shef/shef-ai-providers) | как подключить модель |
 | [toolsai-server-check](https://github.com/bx-shef/toolsai-server-check) | проверка вашего сервера |

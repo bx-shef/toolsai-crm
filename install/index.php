@@ -22,7 +22,7 @@ Loc::loadMessages(__FILE__);
  * savedata; каталог модуля от самого установщика). Что делает:
  *
  *   1) проверки до любых изменений: UTF-8, PHP, главный модуль, shef.options, shef.problems,
- *      движок shef.toolsai не ниже 1.96.0 (публичный API), модули crm и bizproc;
+ *      движок shef.toolsai не ниже 1.98.0 (публичный API), модули crm и bizproc;
  *   2) таблицы модуля (init() у каждой);
  *   3) постоянные подписки из installEvents (.settings.php): тип поля «AI: …», защита полей,
  *      подбор скрипта звонка; снимает парный UnInstallEvents();
@@ -69,7 +69,7 @@ class shef_toolsaicrm
 	];
 	/**
 	 * shef.options 3.0.0 — страница настроек на ShOptionsConfig без indexDoc; shef.problems 2.0.0 —
-	 * логгер проблем; shef.toolsai 1.96.0 — публичный API движка (LlmService, AccessService):
+	 * логгер проблем; shef.toolsai 1.98.0 — публичный API движка (LlmService, AccessService):
 	 * Main\Constants::CORE_MIN_VERSION, повторено литералом (держит tests/install_test.php).
 	 *
 	 * @var array<string, string>
@@ -77,7 +77,7 @@ class shef_toolsaicrm
 	public $NEED_MODULES_BY_VERSION = [
 		'shef.options' => '3.0.0',
 		'shef.problems' => '2.0.0',
-		'shef.toolsai' => '1.96.0',
+		'shef.toolsai' => '1.98.0',
 	];
 
 	/**

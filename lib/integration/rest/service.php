@@ -157,7 +157,7 @@ class Service
 		] + McpQuery::pageOf($items, $args['offset'], $total);
 	}
 
-	/** Оценить запись сейчас (инструмент toolsai_analyze_now): расходует квоту, повтор по requestId — нет. */
+	/** Оценить запись сейчас (инструмент toolsai_analyze_now): повтор по requestId не запускает анализ заново. */
 	public static function analyzeNow(array $query, $nav = null, $server = null): array
 	{
 		$userId = static::requireAction(self::ACTION_VIEW_RUN);
@@ -180,10 +180,6 @@ class Service
 			}
 			$before = static::lastVerdict($args['entityTypeId'], $args['id']);
 			$run = static::runAnalysis($args['entityTypeId'], $args['id']);
-			if(($run['reason'] ?? '') === \Shef\ToolsAiCrm\Robot\AnalyzeNow::REASON_QUOTA)
-			{
-				throw new RestException(McpTools::text((string)$run['message'], 600), 'QUOTA_EXCEEDED', \CRestServer::STATUS_FORBIDDEN);
-			}
 			$after = static::lastVerdict($args['entityTypeId'], $args['id']);
 			$result = [
 				'status' => (string)$run['status'],
@@ -193,7 +189,7 @@ class Service
 				'after' => static::verdictView($after),
 				'url' => static::recordUrl($args['entityTypeId'], $args['id']),
 			];
-			// Платный исход помним: повтор того же подтверждения не тратит квоту ещё раз
+			// Состоявшийся анализ помним: повтор того же подтверждения не запускает его ещё раз
 			if(in_array($run['status'], [\Shef\ToolsAiCrm\Robot\AnalyzeNow::DONE, \Shef\ToolsAiCrm\Robot\AnalyzeNow::SKIPPED], true))
 			{
 				static::idemSet($key, ['entityTypeId' => $args['entityTypeId'], 'id' => $args['id'], 'result' => $result]);
@@ -544,7 +540,7 @@ class Service
 		return $result;
 	}
 
-	/** Запуск анализа записи — Robot\AnalyzeNow (лицензия, квота, блокировка типа, профиль). */
+	/** Запуск анализа записи — Robot\AnalyzeNow (блокировка типа, профиль; нет лицензии или модели — ответ запроса к модели). */
 	protected static function runAnalysis(int $entityTypeId, int $id): array
 	{
 		return \Shef\ToolsAiCrm\Robot\AnalyzeNow::run($entityTypeId, $id);

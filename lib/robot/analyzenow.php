@@ -11,14 +11,14 @@ use Shef\ToolsAiCrm\Container;
 /**
  * Робот «AI: оценить сейчас» (1.29.0, #73): анализ записи сразу, не дожидаясь
  * агента. Тот же путь, что ручной прогон по ID (AnalysisAgent::process с
- * $onlyIds): профиль, модель, журнал расхода и квота, шкала (дела,
+ * $onlyIds): профиль, модель, журнал вызовов, шкала (дела,
  * комментарии), поля «AI: …» — всё как у агента. Под той же блокировкой
- * типа: робот рядом с агентом не платит дважды за одну запись.
+ * типа: робот рядом с агентом не анализирует одну запись дважды.
  *
  * Робот запускается при каждом вызове из процесса, без паузы между
- * запусками: сколько раз и когда его вызывать, решает процесс, расход
- * ограничивает квота модуля. Проверки — лицензия, квота, блокировка,
- * профиль; у каждого отказа своя причина (reason) и своё сообщение (#506).
+ * запусками: сколько раз и когда его вызывать, решает процесс. Отказы —
+ * нет лицензии или модели (их сообщает запрос к модели), блокировка,
+ * профиль; у каждого своя причина (reason) и своё сообщение (#506).
  */
 final class AnalyzeNow
 {
@@ -31,17 +31,9 @@ final class AnalyzeNow
 	/** Причины отказа (reason): по ним итог «Оценить запись» пишет, что мешает */
 	public const REASON_UNSUPPORTED = 'unsupported';
 	public const REASON_LICENSE = 'license';
-	public const REASON_QUOTA = 'quota';
+	public const REASON_MODEL = 'noModel';
 	public const REASON_PROFILE = 'noProfile';
 	public const REASON_BUSY = 'busy';
-
-	/** Что делать при исчерпанной квоте — журнал робота и итог «Оценить запись» */
-	public static function quotaMessage(string $what): string
-	{
-		return 'Месячная квота AI исчерпана — '.$what.'. Расход за месяц — в разделе «Расход и включение» настроек Tools AI'
-			.' (CRM → Настройки → «AI: настройки shef.toolsai»), лимит — поле «Месячная квота» в «Общих настройках».'
-			.' Поднимите лимит или дождитесь следующего месяца.';
-	}
 
 	/**
 	 * @return array{status: string, reason: string, risk: ?int, why: string, nextStep: string, action: string, message: string}
@@ -51,9 +43,6 @@ final class AnalyzeNow
 		return self::runWith(
 			$entityTypeId,
 			$id,
-			static fn(): bool => Container::isLicensed(),
-			static fn(): string => Container::licenseReason(),
-			static fn(): bool => Container::allow()->getErrorCode() === \Shef\ToolsAi\Public\Service\LlmService::ERROR_QUOTA,
 			static fn(): ?array => AnalysisAgent::runLocked($entityTypeId, static fn(): array => AnalysisAgent::process($entityTypeId, [$id])),
 			static fn(EntityType $type): array => CheckStore::get($type, $id) ?? [],
 		);
@@ -62,14 +51,11 @@ final class AnalyzeNow
 	/**
 	 * Тот же запуск с подставными зависимостями — robot_test.php.
 	 *
-	 * @param \Closure(): bool $licensed
-	 * @param \Closure(): string $reason
-	 * @param \Closure(): bool $exceeded месячная квота модуля исчерпана
 	 * @param \Closure(): ?array $analyze отчёт агента по записям или null — занято
 	 * @param \Closure(EntityType): array $check строка проверки записи
 	 * @return array{status: string, reason: string, risk: ?int, why: string, nextStep: string, action: string, message: string}
 	 */
-	public static function runWith(int $entityTypeId, int $id, \Closure $licensed, \Closure $reason, \Closure $exceeded, \Closure $analyze, \Closure $check): array
+	public static function runWith(int $entityTypeId, int $id, \Closure $analyze, \Closure $check): array
 	{
 		$result = static fn(string $status, string $message, array $extra = []): array => $extra + [
 			'status' => $status, 'reason' => '', 'risk' => null, 'why' => '', 'nextStep' => '', 'action' => '', 'message' => $message,
@@ -80,17 +66,6 @@ final class AnalyzeNow
 		{
 			return $result(self::OFF, 'Анализ этого типа записей модулем не поддерживается.', ['reason' => self::REASON_UNSUPPORTED]);
 		}
-		$noLicense = static fn(): array => $result(self::OFF, 'Анализ не запущен: '.($reason() ?: 'нет действующей лицензии shef.toolsai.'), ['reason' => self::REASON_LICENSE]);
-		$noQuota = static fn(): array => $result(self::OFF, self::quotaMessage('анализ не запущен'), ['reason' => self::REASON_QUOTA]);
-		if(!$licensed())
-		{
-			return $noLicense();
-		}
-		if($exceeded())
-		{
-			return $noQuota();
-		}
-
 		$report = $analyze();
 		if($report === null)
 		{
@@ -101,16 +76,16 @@ final class AnalyzeNow
 		{
 			return $result(self::OFF, 'Нет включённого профиля анализа для этой записи.', ['reason' => self::REASON_PROFILE]);
 		}
-		// Runner остановился до записи: квота или лицензия кончились за время
-		// ожидания блокировки — та же причина, что и до прогона
+		// Запрос к модели ответил «нет лицензии» или «нет модели»: запись не анализировалась,
+		// причина — словами shef.toolsai (в error строки Runner с stop)
 		$stop = (string)($row['stop'] ?? '');
-		if($stop === \Shef\ToolsAiCrm\Analysis\Runner::STOP_QUOTA)
+		if($stop === \Shef\ToolsAiCrm\Analysis\Runner::STOP_LICENSE || $stop === \Shef\ToolsAiCrm\Analysis\Runner::STOP_MODEL)
 		{
-			return $noQuota();
-		}
-		if($stop === \Shef\ToolsAiCrm\Analysis\Runner::STOP_LICENSE)
-		{
-			return $noLicense();
+			$why = trim((string)preg_replace('/^прогон остановлен:\s*/u', '', (string)($row['error'] ?? '')));
+
+			return $stop === \Shef\ToolsAiCrm\Analysis\Runner::STOP_LICENSE
+				? $result(self::OFF, 'Анализ не запущен: '.($why ?: 'нет действующей лицензии shef.toolsai.'), ['reason' => self::REASON_LICENSE])
+				: $result(self::OFF, 'Анализ не запущен: '.($why ?: 'в shef.toolsai не подключена модель.'), ['reason' => self::REASON_MODEL]);
 		}
 		if(($row['error'] ?? '') !== '')
 		{

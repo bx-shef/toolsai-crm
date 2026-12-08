@@ -31,7 +31,7 @@
 		"composer/installers": "^1.0 || ^2.0",
 		"bxshef/options": "^3.0",
 		"bxshef/problems": "^2.0",
-		"bxshef/toolsai": "^1.96"
+		"bxshef/toolsai": "^1.98"
 	},
 	"extra": {
 		"installer-name": "shef.toolsaicrm",

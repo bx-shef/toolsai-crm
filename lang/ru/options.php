@@ -1,9 +1,9 @@
 <?php
 $MESS['shef.toolsaicrm_TAB_DEAL_NAME'] = 'Автоанализ CRM';
 $MESS['shef.toolsaicrm_TAB_DEAL_TITLE'] = 'Агент «пора звать старшего»';
-$MESS['shef.toolsaicrm_TAB_DEAL_Core'] = 'Подключение модели, расход и месячная квота — в настройках модуля shef.toolsai: <a href="#MODEL_URL#">«Подключение модели»</a>, <a href="#QUOTA_URL#">«Расход и включение»</a>.';
+$MESS['shef.toolsaicrm_TAB_DEAL_Core'] = 'Подключение модели и лицензия — в настройках модуля shef.toolsai: <a href="#MODEL_URL#">«Подключение модели»</a>.';
 $MESS['shef.toolsaicrm_TAB_DEAL_enabled'] = 'Включить анализ';
-$MESS['shef.toolsaicrm_TAB_DEAL_enabled_descr'] = 'Агент — главный потребитель квоты. Начинайте с одного профиля и небольшого лимита.';
+$MESS['shef.toolsaicrm_TAB_DEAL_enabled_descr'] = 'Агент — главный источник запросов к модели. Начинайте с одного профиля и небольшого лимита.';
 $MESS['shef.toolsaicrm_TAB_DEAL_Profiles'] = 'Направления, типы клиента, промпты, пороги риска, старшие и скрипты оценки звонков — в разделе <a href="#URL#">«Авто-анализ CRM»</a>. Запись без подходящего профиля агент не анализирует.';
 $MESS['shef.toolsaicrm_TAB_DEAL_maxperrun'] = 'Анализов за прогон, не больше (по умолчанию для агента каждого типа)';
 $MESS['shef.toolsaicrm_TAB_DEAL_maxperrun_descr'] = 'По умолчанию 50. У каждого типа (сделки, лиды, смарт-процесс) свой агент и свой лимит — задаётся в разделе «Авто-анализ CRM», пусто — это значение. Запись — 2-4 секунды, прогон из 50 — до 3-4 минут: агенты лучше держать на cron.';

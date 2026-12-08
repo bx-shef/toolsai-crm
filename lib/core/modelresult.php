@@ -3,7 +3,7 @@
 namespace Shef\ToolsAiCrm\Core;
 
 /**
- * Ответ модели и его цена: то, что нужно анализу.
+ * Ответ модели: то, что нужно анализу.
  */
 final class ModelResult
 {
@@ -12,7 +12,6 @@ final class ModelResult
 		public readonly ?array $json = null,
 		public readonly int $tokensIn = 0,
 		public readonly int $tokensOut = 0,
-		public readonly int $costMicro = 0,
 	)
 	{
 	}

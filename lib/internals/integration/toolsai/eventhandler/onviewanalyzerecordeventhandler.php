@@ -18,9 +18,9 @@ use Shef\ToolsAiCrm\Robot\AnalyzeNow;
  * в CRM вид проверил до события.
  *
  * Причины — как были у вида до выноса анализа: busy (идёт прогон агента),
- * quota, license, unsupported (тип не анализируется), off (нет включённого
+ * license, unsupported (тип не анализируется), off (нет включённого
  * профиля), profileSkip (пропуск по правилам профиля), error. Пометку запуска
- * (note) публичный API журнала расхода не принимает — она не применяется.
+ * (note) публичный API журнала вызовов не принимает — она не применяется.
  *
  * Сбой — ответ error, а не исключение: вид не должен падать из-за соседа.
  * Чистая часть — answer(), tests/viewevents_test.php.
@@ -58,10 +58,9 @@ final class OnViewAnalyzeRecordEventHandler
 			AnalyzeNow::DONE => ['status' => 'done', 'reason' => '', 'message' => $message],
 			AnalyzeNow::BUSY => ['status' => 'skipped', 'reason' => 'busy', 'message' => $message],
 			AnalyzeNow::SKIPPED => ['status' => 'skipped', 'reason' => 'profileSkip', 'message' => $message],
-			// отказ робота: квота, лицензия и неподдерживаемый тип — свои причины, остальное — «нет профиля»
+			// отказ робота: лицензия и неподдерживаемый тип — свои причины, остальное (в том числе нет модели) — «нет профиля»
 			AnalyzeNow::OFF => ['status' => 'skipped', 'reason' => match($reason)
 			{
-				AnalyzeNow::REASON_QUOTA => 'quota',
 				AnalyzeNow::REASON_LICENSE => 'license',
 				AnalyzeNow::REASON_UNSUPPORTED => 'unsupported',
 				default => 'off',

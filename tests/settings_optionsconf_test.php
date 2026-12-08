@@ -10,9 +10,9 @@
  *   пропущенный ключ — TypeError, то есть неоткрывающаяся страница);
  * * коды опций — те, что читает Config и держат умолчания: переименуете опцию на
  *   странице и забудете в коде — модуль молча читает умолчание;
- * * ссылки: подключение модели и расход — в настройки shef.toolsai, профили — в
+ * * ссылки: подключение модели — в настройки shef.toolsai, профили — в
  *   свой раздел; в админку ссылок нет;
- * * умолчания — только для читаемых настроек, выключено по умолчанию то, что тратит квоту.
+ * * умолчания — только для читаемых настроек, выключено по умолчанию то, что запускает запросы к модели.
  *
  * API shef.options подменяет tests/stub/options.php, файлы модуля настоящие.
  */
@@ -73,12 +73,12 @@ sort($onPage);
 $read = array_values(array_unique($read));
 sort($read);
 Check::same('всё, что читает Config (DEAL_*), есть на странице, и наоборот', $onPage, $read);
-Check::same('строки-пояснения: модель и расход, профили', $infoRows, ['DEAL_Core', 'DEAL_Profiles']);
+Check::same('строки-пояснения: модель, профили', $infoRows, ['DEAL_Core', 'DEAL_Profiles']);
 
 Check::group('ссылки');
 
 Check::same('подключение модели — настройки shef.toolsai', str_contains($descriptions, '/shef/toolsai/?section=options'), true);
-Check::same('расход и квота — настройки shef.toolsai', str_contains($descriptions, '/shef/toolsai/?section=quota'), true);
+Check::same('ссылки на расход и квоту нет', str_contains($descriptions, 'section=quota'), false);
 Check::same('профили и скрипты — свой раздел', str_contains($descriptions, '/shef/toolsaicrm/?section=profiles'), true);
 Check::same('ссылок в админку нет', str_contains($descriptions, '/bitrix/admin/'), false);
 Check::same('в «Общих» нет ни ключей, ни цен: нет полей подключения модели', array_values(preg_grep('/apikey|baseurl|price/i', $codes)), []);

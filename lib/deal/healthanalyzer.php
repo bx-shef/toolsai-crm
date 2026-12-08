@@ -147,7 +147,7 @@ final class HealthAnalyzer
 		// Модель получает схему со своими полями шаблона, а проверяем мы только основные:
 		// на json_object (DeepSeek) число или пропуск в своём поле иначе ронял бы анализ
 		// с оплатой. Свои поля терпимо разбирает Verdict::fromArray().
-		// Размышления модели (API_dealthinking) и журнал расхода — на стороне shef.toolsai (LlmService::completeJson)
+		// Размышления модели (API_dealthinking) и журнал вызовов — на стороне shef.toolsai (LlmService::completeJson)
 		$result = $this->llm->completeJson($messages['system'], $messages['user'], $messages['schema'], static::CHECK);
 
 		return new Analysis(Verdict::fromArray($result->json ?? [], $template->extraFields), $result, $facts, $profile);

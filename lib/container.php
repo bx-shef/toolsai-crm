@@ -3,7 +3,6 @@
 namespace Shef\ToolsAiCrm;
 
 use Psr\Log\LoggerInterface;
-use Shef\ToolsAi\Public\Service\LlmResponse;
 use Shef\ToolsAi\Public\Service\LlmService;
 use Shef\ToolsAiCrm\Core\Model;
 use Shef\ToolsAiCrm\Core\ModelInterface;
@@ -14,7 +13,7 @@ use Shef\ToolsAiCrm\Deal\HealthAnalyzer;
 use Shef\ToolsAiCrm\Main\Constants;
 
 /**
- * Сборка зависимостей модуля. Движок — модель, расход, квота, лицензия — берётся
+ * Сборка зависимостей модуля. Движок — модель, журнал вызовов, лицензия — берётся
  * из публичного API shef.toolsai (LlmService); больше модуль в его классы не ходит.
  */
 final class Container
@@ -47,26 +46,6 @@ final class Container
 	public static function getModel(): ModelInterface
 	{
 		return self::$model ?? new Model(self::getLlmService(), self::getAgentUserId() ?: null);
-	}
-
-	/** Можно ли тратить: лицензия shef.toolsai действует и месячная квота не исчерпана (LlmService::allow). */
-	public static function allow(): LlmResponse
-	{
-		return self::getLlmService()->allow(Constants::CATEGORY);
-	}
-
-	/** Лицензия shef.toolsai действует (причина отказа — licenseReason()). */
-	public static function isLicensed(): bool
-	{
-		return self::allow()->getErrorCode() !== LlmService::ERROR_NO_LICENSE;
-	}
-
-	/** Причина «нет лицензии» словами; '' — лицензия действует. */
-	public static function licenseReason(): string
-	{
-		$response = self::allow();
-
-		return $response->getErrorCode() === LlmService::ERROR_NO_LICENSE ? implode(' ', $response->getErrorMessages()) : '';
 	}
 
 	/** Анализатор блока анализа; без типа — сделка. */

@@ -35,7 +35,6 @@ class HistoryTable extends DataManager
 			(new Fields\IntegerField('RISK'))->configureDefaultValue(0),
 			(new Fields\StringField('WHY'))->configureSize(255)->configureNullable(),
 			(new Fields\StringField('ACTION'))->configureSize(500)->configureNullable(),
-			(new Fields\IntegerField('COST_MICRO'))->configureDefaultValue(0),
 			(new Fields\BooleanField('MARKED'))->configureValues('N', 'Y')->configureDefaultValue('N'),
 			(new Fields\TextField('EXTRA'))->configureNullable(),
 		];
@@ -59,7 +58,6 @@ class HistoryTable extends DataManager
 				RISK INT(11) NOT NULL DEFAULT 0,
 				WHY VARCHAR(255) NULL,
 				ACTION VARCHAR(500) NULL,
-				COST_MICRO BIGINT NOT NULL DEFAULT 0,
 				MARKED CHAR(1) NOT NULL DEFAULT \'N\',
 				EXTRA TEXT NULL,
 				PRIMARY KEY (ID),

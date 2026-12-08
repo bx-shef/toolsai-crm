@@ -36,7 +36,7 @@ if(!\Bitrix\Main\Loader::includeModule('shef.options'))
  * по включённым профилям. Работают — только при включённом анализе
  * (DEAL_enabled) и хотя бы одном включённом профиле своего типа.
  *
- * ВАЖНО ПРО РАСХОД: агенты — главный потребитель квоты. Ограничители:
+ * ВАЖНО ПРО РАСХОД: агенты — главный источник запросов к модели. Ограничители:
  *   - дешёвый фильтр DealFacts::isWorthAnalyzing() ДО обращения к модели
  *     (IDLE_DAYS профиля);
  *   - не больше лимита типа анализов за прогон;
@@ -56,7 +56,7 @@ final class AnalysisAgent
 	{
 		$self = '\\'.static::class.'::run('.$entityTypeId.');';
 
-		if(!Container::getConfig()->isDealHealthEnabled() || !Loader::includeModule('crm') || !Container::isLicensed())
+		if(!Container::getConfig()->isDealHealthEnabled() || !Loader::includeModule('crm'))
 		{
 			return $self;
 		}
@@ -143,7 +143,7 @@ final class AnalysisAgent
 	 * Один прогон по типу. Звать через runLocked().
 	 *
 	 * @param int[]|null $onlyIds только эти записи, без выборки кандидатов и срока повтора
-	 * @return array<int, array{risk: int, needSenior: bool, skipped: bool, why: string, escalated: string[], error: string, profile: int, action: string, costMicro: int}>
+	 * @return array<int, array{risk: int, needSenior: bool, skipped: bool, why: string, escalated: string[], error: string, profile: int, action: string}>
 	 */
 	public static function process(int $entityTypeId, ?array $onlyIds = null): array
 	{

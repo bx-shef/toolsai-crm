@@ -3,7 +3,7 @@
 /**
  * Робот «AI: оценить сейчас» (1.29.0, #73) — без ядра.
  *
- * Что держит: запуск при каждом вызове без паузы, отказ без лицензии; описание робота — для сделок,
+ * Что держит: запуск при каждом вызове без паузы, отказ без лицензии и без модели; описание робота — для сделок,
  * лидов и смарт-процессов, тип robot_activity, возвращает риск, почему,
  * что сделать и итог; класс и файл совпадают с именем каталога (так ядро
  * ищет действие).
@@ -19,41 +19,29 @@ use Shef\ToolsAiCrm\Robot\AnalyzeNow;
 
 Check::group('запуск при каждом вызове');
 // Робот запускается каждый раз, когда его вызывает процесс: паузы между
-// запусками нет, частоту задаёт процесс, расход — квота модуля.
+// запусками нет, частоту задаёт процесс.
+$deal = \Shef\ToolsAiCrm\Analysis\EntityType::DEAL;
 $calls = 0;
 $analyze = static function() use (&$calls): array { $calls++; return [5 => ['risk' => 40, 'action' => 'ok']]; };
 $fresh = static fn(): array => ['CHECKED_AT' => new \Bitrix\Main\Type\DateTime(), 'RISK' => 40, 'SKIPPED' => 'N', 'WHY' => 'w', 'NEXT_STEP' => 'n'];
-$yes = static fn(): bool => true;
-$none = static fn(): string => '';
-$no = static fn(): bool => false;
-$first = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, $analyze, $fresh);
-$second = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, $analyze, $fresh);
+$first = AnalyzeNow::runWith($deal, 5, $analyze, $fresh);
+$second = AnalyzeNow::runWith($deal, 5, $analyze, $fresh);
 Check::same('два вызова подряд — два анализа', $calls, 2);
 Check::same('второй вызов — анализ, не пропуск', [$first['status'], $second['status']], [AnalyzeNow::DONE, AnalyzeNow::DONE]);
 Check::same('итог — из строки проверки', [$second['risk'], $second['why'], $second['nextStep']], [40, 'w', 'n']);
-$calls = 0;
-$off = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, static fn(): bool => false, static fn(): string => 'срок закончился', $no, $analyze, $fresh);
-Check::same('без лицензии — без анализа', [$off['status'], $calls], [AnalyzeNow::OFF, 0]);
-Check::same('без лицензии — причина', $off['message'], 'Анализ не запущен: срок закончился');
-Check::same('занято агентом', AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, static fn(): ?array => null, $fresh)['status'], AnalyzeNow::BUSY);
+Check::same('занято агентом', AnalyzeNow::runWith($deal, 5, static fn(): ?array => null, $fresh)['status'], AnalyzeNow::BUSY);
 
-// #506: у каждого отказа своя причина — квота не выдаётся за «нет профиля»
-$calls = 0;
-$q = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $yes, $analyze, $fresh);
-Check::same('квота исчерпана — без анализа, причина quota', [$q['status'], $q['reason'], $calls], [AnalyzeNow::OFF, AnalyzeNow::REASON_QUOTA, 0]);
-Check::same('квота — сообщение о квоте и разделе', [$q['message'] === AnalyzeNow::quotaMessage('анализ не запущен'), str_starts_with($q['message'], 'Месячная квота AI исчерпана'), str_contains($q['message'], 'Расход и включение')], [true, true, true]);
-$stopped = static fn(string $code): \Closure => static fn(): array => [5 => ['risk' => 0, 'skipped' => false, 'error' => 'прогон остановлен: x', 'stop' => $code, 'action' => '']];
-$late = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_QUOTA), $fresh);
-Check::same('квота кончилась во время прогона (строка Runner с stop) — quota', [$late['reason'], $late['message']], [AnalyzeNow::REASON_QUOTA, AnalyzeNow::quotaMessage('анализ не запущен')]);
-$lateLic = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, static fn(): string => 'срок закончился', $no, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_LICENSE), $fresh);
-Check::same('лицензия кончилась во время прогона — license', [$lateLic['reason'], $lateLic['message']], [AnalyzeNow::REASON_LICENSE, 'Анализ не запущен: срок закончился']);
-$lateProv = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_PROVIDER), $fresh);
+// #506: у каждого отказа своя причина; нет лицензии и нет модели приходят строкой Runner с stop
+$stopped = static fn(string $code, string $text): \Closure => static fn(): array => [5 => ['risk' => 0, 'skipped' => false, 'error' => 'прогон остановлен: '.$text, 'stop' => $code, 'action' => '']];
+$lic = AnalyzeNow::runWith($deal, 5, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_LICENSE, 'срок закончился'), $fresh);
+Check::same('нет лицензии — off, причина license, текст движка', [$lic['status'], $lic['reason'], $lic['message']], [AnalyzeNow::OFF, AnalyzeNow::REASON_LICENSE, 'Анализ не запущен: срок закончился']);
+$mod = AnalyzeNow::runWith($deal, 5, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_MODEL, 'модель не подключена'), $fresh);
+Check::same('нет модели — off, причина noModel, текст движка', [$mod['status'], $mod['reason'], $mod['message']], [AnalyzeNow::OFF, AnalyzeNow::REASON_MODEL, 'Анализ не запущен: модель не подключена']);
+$lateProv = AnalyzeNow::runWith($deal, 5, $stopped(\Shef\ToolsAiCrm\Analysis\Runner::STOP_PROVIDER, 'x'), $fresh);
 Check::same('провайдер не отвечает — ошибка с причиной', [$lateProv['status'], $lateProv['message']], [AnalyzeNow::ERROR, 'Ошибка анализа: прогон остановлен: x']);
-$prof = AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, static fn(): array => [], $fresh);
-Check::same('нет строки при квоте и лицензии — нет профиля', [$prof['status'], $prof['reason'], $prof['message']], [AnalyzeNow::OFF, AnalyzeNow::REASON_PROFILE, 'Нет включённого профиля анализа для этой записи.']);
-Check::same('без лицензии — причина license', $off['reason'], AnalyzeNow::REASON_LICENSE);
-Check::same('занято — причина busy', AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $yes, $none, $no, static fn(): ?array => null, $fresh)['reason'], AnalyzeNow::REASON_BUSY);
-Check::same('лицензия проверяется раньше квоты', AnalyzeNow::runWith(\Shef\ToolsAiCrm\Analysis\EntityType::DEAL, 5, $no, $none, $yes, $analyze, $fresh)['reason'], AnalyzeNow::REASON_LICENSE);
+$prof = AnalyzeNow::runWith($deal, 5, static fn(): array => [], $fresh);
+Check::same('нет строки — нет профиля', [$prof['status'], $prof['reason'], $prof['message']], [AnalyzeNow::OFF, AnalyzeNow::REASON_PROFILE, 'Нет включённого профиля анализа для этой записи.']);
+Check::same('занято — причина busy', AnalyzeNow::runWith($deal, 5, static fn(): ?array => null, $fresh)['reason'], AnalyzeNow::REASON_BUSY);
 Check::same('паузы между запусками в коде нет', class_exists('Shef\ToolsAi\Robot\Throttle'), false);
 // Боевой run() — только передача в runWith(), без своих проверок
 $an = (string)file_get_contents($root.'/lib/robot/analyzenow.php');

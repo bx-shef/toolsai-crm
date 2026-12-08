@@ -8,8 +8,8 @@ use Shef\ToolsAiCrm\Main\Constants;
 /**
  * Модель направления «Анализ сделок» shef.toolsai — через его публичный API.
  *
- * Журнал расхода, квоту и лицензию ведёт LlmService::completeJson(): здесь их
- * не дублируем. Размышления модели (API_dealthinking) сервис берёт сам.
+ * Журнал вызовов и лицензию ведёт LlmService::completeJson() (нет лицензии или
+ * модели — ошибка no_license / no_model): здесь их не дублируем. Размышления модели (API_dealthinking) сервис берёт сам.
  */
 final class Model implements ModelInterface
 {
@@ -46,9 +46,9 @@ final class Model implements ModelInterface
 				$code = 'provider_timeout';
 			}
 
-			throw new ModelException(implode('; ', $response->getErrorMessages()), $code, $response->getCostMicro(), $response->getTokens());
+			throw new ModelException(implode('; ', $response->getErrorMessages()), $code, $response->getTokens());
 		}
 
-		return new ModelResult($response->getJson(), $response->getTokens(), 0, $response->getCostMicro());
+		return new ModelResult($response->getJson(), $response->getTokens());
 	}
 }

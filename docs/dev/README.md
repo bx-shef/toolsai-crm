@@ -11,7 +11,7 @@
 | Что | Где | Документ |
 |---|---|---|
 | Событие `shef.toolsaicrm:OnAfterCrmWrite` — модуль записал поля в сделку, лид или элемент смарт-процесса | `Analysis\CrmWrite` | [events.md](events.md) |
-| REST: область `shef_toolsaicrm`, семь методов инструментов и манифест `shef.toolsaicrm.mcp.tools` (их же берёт MCP-сервер shef.cowork) | `Integration\Rest\Service`, `Rest\McpTools` | [rest.md](rest.md) |
+| REST: область `shef_toolsaicrm`, семь методов инструментов и манифест `shef.toolsaicrm.mcp.tools` (их же берёт сервер Tools AI MCP) | `Integration\Rest\Service`, `Rest\McpTools` | [rest.md](rest.md) |
 
 Модуль сам слушает события shef.toolsai и shef.toolsaikb — это его внутренние обработчики
 (`OnRocketCardsCollect`, `OnViewAnalyzeRecord`, `OnViewAnalysisState`, `OnKbSourcesCollect`),

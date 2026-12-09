@@ -45,7 +45,7 @@ flowchart TD
 | интервал | свой у сделок (`ANALYSIS_interval_2`), пусто — `DEAL_interval` минут, 60; от 10 до 10 080 | `Config::getAnalysisInterval()` |
 | анализов моделью за прогон | свой (`ANALYSIS_maxperrun_2`), пусто — `DEAL_maxperrun`, 50; от 1 до 500 | `Config::getAnalysisMaxPerRun()` |
 | кандидатов из базы | лимит × 5 — часть уйдёт в пропуск без модели | `AnalysisAgent::SCAN_FACTOR` |
-| стоп по сбоям | 3 сбоя провайдера подряд (нет связи, лимит, ключ) | `PROVIDER_ERRORS_MAX` |
+| стоп по сбоям | 3 сбоя провайдера подряд (нет связи, лимит, ключ, нет денег на счёте — тогда причина так и названа) | `PROVIDER_ERRORS_MAX` |
 | стоп без лицензии или модели | запрос к модели вернул `no_license` или `no_model` | `Runner::STOP_LICENSE`, `Runner::STOP_MODEL` |
 
 Свои интервал и лимит сделок — «Авто-анализ CRM» -> «Агенты

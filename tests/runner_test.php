@@ -149,6 +149,10 @@ $model = $scriptedModel([new ModelException('Сервер не отвечает'
 Check::same('три сбоя подряд — остановка с кодом provider, четвёртую не пробуем', [$model->calls, $runner->stopped, $runner->stopCode, $runner->stopReason], [Runner::PROVIDER_ERRORS_MAX, true, Runner::STOP_PROVIDER, 'провайдер не отвечает 3 раза подряд']);
 Check::same('ручной прогон: записи 4 и 5 — со stop provider', [$report[4]['stop'], $report[5]['stop'], isset($report[1]['stop'])], [Runner::STOP_PROVIDER, Runner::STOP_PROVIDER, false]);
 
+$model = $scriptedModel([new ModelException('У провайдера модели нет денег на счёте', 'provider_billing')]);
+[$runner, $report] = $run([1, 2, 3, 4, 5], $model, $service(), false);
+Check::same('нет денег у провайдера — остановка с понятной причиной, записи не проверены', [$runner->stopped, $runner->stopCode, $runner->stopReason], [true, Runner::STOP_PROVIDER, 'у провайдера модели нет денег на счёте — проверка продолжится после пополнения баланса']);
+
 $model = $scriptedModel([
 	new ModelException('x', 'provider_timeout'), new ModelException('x', 'provider_timeout'), $low,
 	new ModelException('x', 'provider_timeout'), new ModelException('x', 'provider_timeout'), new ModelException('x', 'provider_timeout'),

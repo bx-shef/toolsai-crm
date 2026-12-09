@@ -105,6 +105,7 @@ final class Runner
 		$this->stopReason = '';
 		$this->stopCode = '';
 		$providerErrors = 0;
+		$lastDownCode = '';
 
 		foreach($ids as $id)
 		{
@@ -115,9 +116,13 @@ final class Runner
 
 			if($providerErrors >= static::PROVIDER_ERRORS_MAX)
 			{
-				$logger?->warning('Анализ остановлен: провайдер не отвечает '.$providerErrors.' раза подряд');
+				// У провайдера кончились деньги (shef.toolsai, #807) — сказать прямо, а не «не отвечает»
+				$reason = $lastDownCode === 'provider_billing'
+					? 'у провайдера модели нет денег на счёте — проверка продолжится после пополнения баланса'
+					: 'провайдер не отвечает '.$providerErrors.' раза подряд';
+				$logger?->warning('Анализ остановлен: '.$reason);
 				$this->stopped = true;
-				$this->stopReason = 'провайдер не отвечает '.$providerErrors.' раза подряд';
+				$this->stopReason = $reason;
 				$this->stopCode = self::STOP_PROVIDER;
 				break;
 			}
@@ -165,6 +170,7 @@ final class Runner
 				if($exception->isDown())
 				{
 					$providerErrors++;
+					$lastDownCode = $exception->errorCode;
 					continue;
 				}
 

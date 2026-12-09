@@ -71,6 +71,10 @@ $service = new LlmService(static fn(): LlmResponse => LlmResponse::failed(LlmSer
 $exception = $caught(static fn() => (new Model($service))->completeJson('s', 'u', $schema));
 Check::same('провайдер недоступен — isDown', [$exception?->errorCode, $exception?->isDown()], ['provider_unavailable', true]);
 
+$service = new LlmService(static fn(): LlmResponse => LlmResponse::failed(LlmService::ERROR_PROVIDER, 'У провайдера модели нет денег на счёте', 0, 'provider_billing'));
+$exception = $caught(static fn() => (new Model($service))->completeJson('s', 'u', $schema));
+Check::same('у провайдера нет денег — isDown: запись не помечается проверенной', [$exception?->errorCode, $exception?->isDown()], ['provider_billing', true]);
+
 Check::group('таймаут');
 
 $service = new LlmService(static fn(): LlmResponse => LlmResponse::failed(LlmService::ERROR_TIMEOUT, 'Модель не успела ответить', 0, 'provider_bad_response'));

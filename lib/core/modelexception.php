@@ -11,6 +11,8 @@ final class ModelException extends \RuntimeException
 	/** Коды, при которых виноват провайдер, модель или лицензия, а не запись CRM. */
 	public const DOWN_CODES = [
 		'provider_unavailable', 'provider_timeout', 'provider_rate_limit', 'provider_auth',
+		// у провайдера кончились деньги: shef.toolsai 1.100.0 ставит его на паузу (bx-shef/toolsai#807)
+		'provider_billing',
 		'no_model', 'no_license', 'internal_error',
 	];
 

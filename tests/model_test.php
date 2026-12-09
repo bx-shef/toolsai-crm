@@ -73,7 +73,7 @@ Check::same('провайдер недоступен — isDown', [$exception?->
 
 $service = new LlmService(static fn(): LlmResponse => LlmResponse::failed(LlmService::ERROR_PROVIDER, 'У провайдера модели нет денег на счёте', 0, 'provider_billing'));
 $exception = $caught(static fn() => (new Model($service))->completeJson('s', 'u', $schema));
-Check::same('у провайдера нет денег — isDown: запись не помечается проверенной', [$exception?->errorCode, $exception?->isDown()], ['provider_billing', true]);
+Check::same('у провайдера нет денег — isDown, но не isStop: запись не помечается проверенной', [$exception?->errorCode, $exception?->isDown(), $exception?->isStop()], ['provider_billing', true, false]);
 
 Check::group('таймаут');
 

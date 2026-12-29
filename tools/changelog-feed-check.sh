@@ -21,7 +21,7 @@
 
 set -u
 
-PRODUCTS='toolsai assistant mcp announce kb eval memory light embed crm'
+PRODUCTS='toolsai assistant mcp announce crm kb eval memory light embed'
 product="${1:-}"
 root="${2:-.}"
 bad=0
